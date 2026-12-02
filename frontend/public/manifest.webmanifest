@@ -1,0 +1,20 @@
+{
+  "name": "EstouKids — Gestion de Stock",
+  "short_name": "EstouKids",
+  "description": "Gestion de stock locale et hors ligne pour EstouKids (vêtements et chaussures — tailles Âge & Européen, SKU, FCFA).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F5F3",
+  "theme_color": "#ECECE8",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/logo-estoukids.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
