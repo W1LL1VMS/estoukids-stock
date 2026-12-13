@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320" role="img" aria-label="G.H. Bass - Mocassins &amp; Derbies">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F4EF"/>
+      <stop offset="100%" stop-color="#ECE8DF"/>
+    </linearGradient>
+    <linearGradient id="garmentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5E1B24"/>
+      <stop offset="100%" stop-color="#5E1B24" stop-opacity="0.86"/>
+    </linearGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#18181B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#18181B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="320" fill="url(#bgGrad)"/>
+  <circle cx="332" cy="56" r="76" fill="#9F1239" fill-opacity="0.09"/>
+  <ellipse cx="200" cy="276" rx="110" ry="16" fill="url(#floorShadow)"/>
+  
+        <path d="M84 226 C84 196 102 168 128 156 C148 174 176 174 196 156 L248 176 C284 186 318 194 324 218 L324 232 L84 232 Z"
+              fill="url(#garmentGrad)" stroke="#18181B" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M196 164 L222 174 L212 204 L186 194 Z" fill="#9F1239" fill-opacity="0.32" stroke="#18181B" stroke-width="2"/>
+        <ellipse cx="204" cy="184" rx="5" ry="9" transform="rotate(20 204 184)" fill="#F8F7F4" fill-opacity="0.85"/>
+        <path d="M80 230 L328 230 L328 244 L176 244 L166 254 L80 254 Z" fill="#1C1917" stroke="#18181B" stroke-width="2.5"/>
+    
+  <text x="24" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#52525B">G.H. BASS</text>
+  <text x="24" y="300" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="500" fill="#71717A">Mocassins &amp; Derbies</text>
+</svg>

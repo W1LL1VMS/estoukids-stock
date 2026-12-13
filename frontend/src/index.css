@@ -355,3 +355,36 @@ dialog::backdrop {
     transform: none !important;
   }
 }
+
+/* Clean A4 printing when printing an official EstouKids receipt */
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+
+  body > #root > *:not(dialog),
+  .no-print {
+    display: none !important;
+  }
+
+  dialog.atelier-dialog[open] {
+    position: static !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  dialog::backdrop {
+    display: none !important;
+  }
+
+  .receipt-print-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}

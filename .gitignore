@@ -1,5 +1,6 @@
 # Dependencies & environments
 frontend/node_modules/
+storefront/node_modules/
 backend/.venv/
 backend/venv/
 backend/wheels/
@@ -7,6 +8,10 @@ backend/wheels/
 # Build & caches
 frontend/dist/
 frontend/.vite/
+storefront/dist/
+storefront/.vite/
+.firebase/
+firebase-debug.log*
 **/__pycache__/
 **/*.py[cod]
 **/.pytest_cache/
@@ -26,3 +31,4 @@ Thumbs.db
 *.log
 .env
 .env.local
+.env.*.local

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'estoukids-stock-v2';
+const CACHE_NAME = 'estoukids-offline-v3';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -38,7 +38,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept exports or mutations; let API use network-first with cache fallback
+  // Never intercept exports or Firestore/Auth network calls
   if (url.pathname.startsWith('/api/exports')) return;
 
   if (url.pathname.startsWith('/api/')) {
@@ -56,7 +56,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets, fonts, images & SPA shell: stale-while-revalidate / cache-first
+  // Navigation requests (SPA): network-first with instant index.html offline fallback
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match('/index.html')),
+    );
+    return;
+  }
+
+  // Assets (JS/CSS/fonts/images): cache-first with background refresh
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
@@ -67,7 +83,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached || caches.match('/index.html'));
+        .catch(() => cached);
       return cached || networkFetch;
     }),
   );

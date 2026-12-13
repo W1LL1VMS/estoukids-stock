@@ -7,7 +7,15 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.config import AGE_CLOTHING_SIZES, AGE_SHOE_SIZES, CLOTHING_SIZES, SHOE_SIZES
-from app.models import MovementType, ProductType
+from app.models import (
+    DeliveryMethod,
+    MovementType,
+    OrderStatus,
+    PaymentMethod,
+    PaymentStatus,
+    ProductType,
+    PromoType,
+)
 
 StockStatus = Literal["in_stock", "low_stock", "out_of_stock"]
 SizeSystem = Literal["european", "age"]
@@ -294,3 +302,169 @@ class CatalogMetadataOut(BaseModel):
     brands: list[str]
     categories: list[str]
     colors: list[str]
+
+
+class OrderItemInput(BaseModel):
+    variant_id: int = Field(..., gt=0)
+    quantity: int = Field(..., ge=1, le=99)
+
+
+class OrderCreateInput(BaseModel):
+    customer_name: str = Field(..., min_length=2, max_length=140)
+    customer_phone: str = Field(..., min_length=6, max_length=40)
+    customer_email: str | None = Field(default=None, max_length=160)
+    delivery_method: DeliveryMethod = Field(default=DeliveryMethod.DELIVERY)
+    delivery_zone: str | None = Field(default="abidjan_periph", max_length=40)
+    shipping_address: str | None = Field(default=None, max_length=280)
+    shipping_city: str | None = Field(default=None, max_length=100)
+    notes: str | None = Field(default=None, max_length=500)
+    promo_code: str | None = Field(default=None, max_length=40)
+    payment_method: PaymentMethod
+    payment_phone: str | None = Field(default=None, max_length=40)
+    card_last4: str | None = Field(default=None, max_length=4)
+    items: list[OrderItemInput] = Field(..., min_length=1)
+
+    @model_validator(mode="after")
+    def validate_delivery_and_payment(self) -> OrderCreateInput:
+        if self.delivery_method == DeliveryMethod.DELIVERY:
+            if not (self.shipping_address and self.shipping_address.strip()):
+                raise ValueError("L'adresse de livraison est obligatoire pour une livraison express.")
+        if self.payment_method in (
+            PaymentMethod.WAVE,
+            PaymentMethod.ORANGE_MONEY,
+            PaymentMethod.MTN_MOMO,
+        ):
+            phone = (self.payment_phone or self.customer_phone or "").strip()
+            if len("".join(ch for ch in phone if ch.isdigit())) < 8:
+                raise ValueError("Veuillez saisir un numéro Mobile Money valide (au moins 8 chiffres).")
+        return self
+
+
+class OrderStatusUpdateInput(BaseModel):
+    order_status: OrderStatus | None = None
+    payment_status: PaymentStatus | None = None
+
+
+class OrderItemOut(BaseModel):
+    id: int
+    variant_id: int | None
+    product_id: int
+    product_name: str
+    brand: str
+    product_type: ProductType
+    sku: str
+    size: str
+    color: str
+    color_hex: str | None
+    image_url: str | None
+    quantity: int
+    unit_price: float
+    line_total: float
+
+
+class OrderOut(BaseModel):
+    id: int
+    order_number: str
+    receipt_code: str
+    customer_name: str
+    customer_phone: str
+    customer_email: str | None
+    delivery_method: DeliveryMethod
+    shipping_address: str | None
+    shipping_city: str | None
+    notes: str | None
+    payment_method: PaymentMethod
+    payment_status: PaymentStatus
+    payment_reference: str
+    payment_account_masked: str | None
+    order_status: OrderStatus
+    currency: str
+    delivery_zone: str | None = None
+    promo_code: str | None = None
+    discount_amount: float = 0.0
+    subtotal: float
+    shipping_fee: float
+    total_amount: float
+    items_count: int
+    items: list[OrderItemOut]
+    paid_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class DeliveryZoneOut(BaseModel):
+    code: str
+    label: str
+    cities: str
+    fee: int
+    eta: str
+
+
+class PromoCodeCreateInput(BaseModel):
+    code: str = Field(..., min_length=3, max_length=40)
+    description: str = Field(..., min_length=3, max_length=200)
+    promo_type: PromoType
+    value: Decimal = Field(default=Decimal("0"), ge=0)
+    min_order_amount: Decimal = Field(default=Decimal("0"), ge=0)
+    max_uses: int | None = Field(default=None, ge=1)
+
+
+class PromoToggleInput(BaseModel):
+    is_active: bool
+
+
+class PromoCodeOut(BaseModel):
+    id: int
+    code: str
+    description: str
+    promo_type: PromoType
+    value: float
+    min_order_amount: float
+    max_uses: int | None
+    uses_count: int
+    is_active: bool
+    created_at: datetime
+
+
+class PromoValidateInput(BaseModel):
+    code: str = Field(..., min_length=1, max_length=40)
+    subtotal: float = Field(..., ge=0)
+
+
+class PromoValidateOut(BaseModel):
+    valid: bool
+    code: str
+    description: str
+    promo_type: PromoType
+    discount_amount: float
+    free_shipping: bool
+
+
+class StoreSettingsOut(BaseModel):
+    store_name: str
+    tagline: str
+    announcement_bar: str
+    whatsapp_phone: str
+    contact_email: str
+    store_address: str
+    instagram_handle: str
+    free_shipping_threshold: float
+
+
+class StoreSettingsUpdateInput(BaseModel):
+    store_name: str | None = Field(default=None, min_length=2, max_length=120)
+    tagline: str | None = Field(default=None, min_length=2, max_length=200)
+    announcement_bar: str | None = Field(default=None, min_length=2, max_length=300)
+    whatsapp_phone: str | None = Field(default=None, min_length=6, max_length=40)
+    contact_email: str | None = Field(default=None, min_length=4, max_length=160)
+    store_address: str | None = Field(default=None, min_length=2, max_length=240)
+    instagram_handle: str | None = Field(default=None, min_length=1, max_length=80)
+    free_shipping_threshold: Decimal | None = Field(default=None, ge=0)
+
+
+class PaymentGatewayStatusOut(BaseModel):
+    mode: str
+    cinetpay_configured: bool
+    stripe_configured: bool
+    active_provider: str
+    supported_methods: list[str]

@@ -1,25 +1,33 @@
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Cloud,
+  CloudOff,
   Download,
   FileSpreadsheet,
   LayoutDashboard,
+  LogOut,
   Package,
   Plus,
+  ReceiptText,
+  Settings,
   Smartphone,
+  Store,
   X,
 } from 'lucide-react';
 import { formatInt } from '../utils/format';
 
-export type NavTab = 'dashboard' | 'catalog' | 'movements' | 'alerts';
+export type NavTab = 'dashboard' | 'catalog' | 'orders' | 'movements' | 'alerts' | 'settings';
 
 interface SidebarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   alertCount: number;
   outOfStockCount: number;
+  pendingOrdersCount?: number;
   totalUnits?: number;
   totalProducts?: number;
+  onOpenStorefront: () => void;
   onOpenNewProduct: () => void;
   onOpenNewMovement: () => void;
   onOpenMobileConnect: () => void;
@@ -27,6 +35,11 @@ interface SidebarProps {
   exporting: 'csv' | 'excel' | null;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  cloudMode?: boolean;
+  syncOffline?: boolean;
+  pendingSync?: boolean;
+  userEmail?: string | null;
+  onSignOut?: () => void;
 }
 
 export function AtelierMark({ className = 'h-10 w-10' }: { className?: string }) {
@@ -44,8 +57,10 @@ export function Sidebar({
   onSelectTab,
   alertCount,
   outOfStockCount,
+  pendingOrdersCount = 0,
   totalUnits,
   totalProducts,
+  onOpenStorefront,
   onOpenNewProduct,
   onOpenNewMovement,
   onOpenMobileConnect,
@@ -53,6 +68,11 @@ export function Sidebar({
   exporting,
   mobileOpen,
   onCloseMobile,
+  cloudMode = false,
+  syncOffline = false,
+  pendingSync = false,
+  userEmail = null,
+  onSignOut,
 }: SidebarProps) {
   const navItems: Array<{
     id: NavTab;
@@ -62,6 +82,13 @@ export function Sidebar({
     badgeDanger?: boolean;
   }> = [
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
+    {
+      id: 'orders',
+      label: 'Commandes & Reçus',
+      icon: ReceiptText,
+      badge: pendingOrdersCount,
+      badgeDanger: false,
+    },
     { id: 'catalog', label: 'Catalogue produits', icon: Package },
     { id: 'movements', label: 'Journal des flux', icon: ArrowLeftRight },
     {
@@ -71,6 +98,7 @@ export function Sidebar({
       badge: alertCount,
       badgeDanger: outOfStockCount > 0,
     },
+    { id: 'settings', label: 'Paramètres boutique', icon: Settings },
   ];
 
   const handleNav = (id: NavTab) => {
@@ -112,10 +140,21 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => {
+            onOpenStorefront();
+            onCloseMobile();
+          }}
+          className="studio-btn flex w-full items-center justify-center gap-2 rounded-lg bg-[#25687D] px-3.5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#1C5162]"
+        >
+          <Store className="h-4 w-4" aria-hidden="true" />
+          Voir la boutique en ligne
+        </button>
+        <button
+          type="button"
+          onClick={() => {
             onOpenNewProduct();
             onCloseMobile();
           }}
-          className="studio-btn flex w-full items-center justify-center gap-2 rounded-lg bg-[#121314] px-3.5 py-2.5 text-[13px] font-medium text-white hover:bg-[#164635]"
+          className="studio-btn flex w-full items-center justify-center gap-2 rounded-lg bg-[#121314] px-3.5 py-2 text-[12.5px] font-medium text-white hover:bg-[#164635]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Ajouter un article
@@ -189,17 +228,38 @@ export function Sidebar({
             </span>
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            onOpenMobileConnect();
-            onCloseMobile();
-          }}
-          className="studio-btn mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D4D4CD] bg-white/80 px-2.5 py-2 text-[12px] font-medium text-[#121314] hover:border-[#121314] hover:bg-white"
-        >
-          <Smartphone className="h-3.5 w-3.5 text-[#164635]" aria-hidden="true" />
-          Connecter un téléphone
-        </button>
+        {cloudMode ? (
+          <div className="mb-2.5 flex items-center justify-between gap-2 rounded-lg border border-[#DFDFDA] bg-white/80 px-2.5 py-2 text-[11px]">
+            <span className="flex min-w-0 items-center gap-1.5 font-medium text-[#121314]">
+              {syncOffline ? (
+                <CloudOff className="h-3.5 w-3.5 shrink-0 text-[#8C5311]" aria-hidden="true" />
+              ) : (
+                <Cloud className="h-3.5 w-3.5 shrink-0 text-[#164635]" aria-hidden="true" />
+              )}
+              <span className="truncate">
+                {syncOffline
+                  ? pendingSync
+                    ? 'Hors ligne (à synchroniser)'
+                    : 'Mode hors ligne actif'
+                  : pendingSync
+                    ? 'Synchronisation…'
+                    : 'Synchronisé temps réel'}
+              </span>
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              onOpenMobileConnect();
+              onCloseMobile();
+            }}
+            className="studio-btn mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D4D4CD] bg-white/80 px-2.5 py-2 text-[12px] font-medium text-[#121314] hover:border-[#121314] hover:bg-white"
+          >
+            <Smartphone className="h-3.5 w-3.5 text-[#164635]" aria-hidden="true" />
+            Connecter un téléphone
+          </button>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -220,6 +280,21 @@ export function Sidebar({
             {exporting === 'excel' ? 'Export…' : 'Excel'}
           </button>
         </div>
+        {cloudMode && onSignOut && (
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#DFDFDA] pt-2.5">
+            <span className="truncate text-[11px] text-[#5C6066]" title={userEmail ?? undefined}>
+              {userEmail ?? 'Équipe EstouKids'}
+            </span>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#9F1D2C] hover:underline"
+            >
+              <LogOut className="h-3 w-3" aria-hidden="true" />
+              Quitter
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

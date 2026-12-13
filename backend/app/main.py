@@ -13,8 +13,9 @@ from sqlalchemy import text
 
 from app.config import APP_PORT, FRONTEND_DIST_DIR, STATIC_DIR
 from app.database import Base, SessionLocal, engine
-from app.routers import dashboard, exports, movements, products
+from app.routers import dashboard, exports, movements, orders, products, store
 from app.seed import seed_database_if_empty
+from app.services import store_service
 
 
 def _ensure_sqlite_migrations() -> None:
@@ -25,6 +26,14 @@ def _ensure_sqlite_migrations() -> None:
             conn.execute(
                 text("ALTER TABLE products ADD COLUMN size_system VARCHAR(20) NOT NULL DEFAULT 'european'")
             )
+        order_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(orders)")).fetchall()]
+        if order_cols:
+            if "delivery_zone" not in order_cols:
+                conn.execute(text("ALTER TABLE orders ADD COLUMN delivery_zone VARCHAR(40)"))
+            if "promo_code" not in order_cols:
+                conn.execute(text("ALTER TABLE orders ADD COLUMN promo_code VARCHAR(40)"))
+            if "discount_amount" not in order_cols:
+                conn.execute(text("ALTER TABLE orders ADD COLUMN discount_amount NUMERIC(10, 2) NOT NULL DEFAULT 0"))
 
 
 def _discover_lan_ips() -> list[str]:
@@ -68,6 +77,8 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         seed_database_if_empty(db)
+        store_service.get_or_create_settings(db)
+        store_service.ensure_default_promos(db)
     finally:
         db.close()
     yield
@@ -102,6 +113,8 @@ app.include_router(products.router)
 app.include_router(movements.router)
 app.include_router(dashboard.router)
 app.include_router(exports.router)
+app.include_router(orders.router)
+app.include_router(store.router)
 
 
 @app.get("/api/health", tags=["Santé"])

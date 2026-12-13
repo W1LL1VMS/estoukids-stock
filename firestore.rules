@@ -1,0 +1,915 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — EstouKids Stock & Storefront (Firestore)
+// ===============================================================
+//
+// Authentication: Firebase Email/Password Auth for boutique staff.
+// Private back-office collections (`products`, `movements`, `orders`,
+// `web_orders` reads/updates) deny all unauthenticated read access.
+// Public storefront collections (`storefront_products`, `store_settings`,
+// `promo_codes`, `stock_holds` reads, `order_tracking` direct `get`) are
+// intentionally public and strictly zero-PII / zero-cost-data.
+// Unauthenticated guest checkout is supported on Spark plan (no Cloud
+// Functions) via strictly validated public `create` on `web_orders`,
+// `order_tracking`, and `stock_holds`, where shoppers can never forge
+// `paid` status, modify existing docs, or read any customer PII.
+//
+// Collection: products (private staff catalog with cost/purchase prices)
+// Document ID: {productId} (numeric string matching `id` or auto-ID)
+// Fields (all required; no extraneous fields allowed):
+//   - id: int (> 0, immutable on update)
+//   - name: string (2..180 chars)
+//   - product_type: string in ['clothing', 'shoes'] (immutable on update)
+//   - size_system: string in ['european', 'age']
+//   - brand: string (1..100 chars)
+//   - category: string (1..100 chars)
+//   - description: null or string (<= 2000 chars)
+//   - purchase_price: number (int or float, 0..100000000)
+//   - selling_price: number (int or float, 0..100000000)
+//   - image_url: null or string (<= 400000 chars; supports data URI or static path)
+//   - is_active: bool
+//   - variants: list of maps (size 1..150)
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars, immutable on update)
+//   - updated_at: string (ISO 8601 timestamp, 19..40 chars)
+//   - updated_by: string (must equal request.auth.uid)
+//
+// Collection: movements (append-only audit ledger; update & delete denied)
+// Document ID: {movementId}
+// Fields (all required; no extraneous fields allowed):
+//   - id: int (> 0)
+//   - variant_id: int (> 0)
+//   - sku: string (1..64 chars)
+//   - product_id: int (> 0)
+//   - product_name: string (1..180 chars)
+//   - product_type: string in ['clothing', 'shoes']
+//   - brand: string (1..100 chars)
+//   - size: string (1..16 chars)
+//   - color: string (1..60 chars)
+//   - color_hex: null or string (<= 16 chars)
+//   - movement_type: string in ['restock', 'sale', 'return', 'adjustment']
+//   - quantity_delta: int (nonzero, -100000..100000)
+//   - previous_stock: int (0..10000000)
+//   - new_stock: int (0..10000000, must equal previous_stock + quantity_delta)
+//   - unit_price: null or number (0..100000000)
+//   - reference: null or string (<= 100 chars)
+//   - note: null or string (<= 500 chars)
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars)
+//   - created_by: string (must equal request.auth.uid)
+//
+// Collection: orders (financial orders & receipts; delete strictly denied)
+// Document ID: {orderId} (numeric string matching `id` or auto-ID)
+// Fields (all required; no extraneous fields allowed):
+//   - id: int (> 0, immutable on update)
+//   - order_number: string (5..32 chars, immutable on update)
+//   - receipt_code: string (5..40 chars, immutable on update)
+//   - customer_name: string (2..140 chars, immutable on update)
+//   - customer_phone: string (6..40 chars, immutable on update)
+//   - customer_email: null or string (<= 160 chars, immutable on update)
+//   - delivery_method: string in ['delivery', 'pickup'] (immutable on update)
+//   - delivery_zone: null or string (<= 40 chars, immutable on update)
+//   - shipping_address: null or string (<= 280 chars, immutable on update)
+//   - shipping_city: null or string (<= 100 chars, immutable on update)
+//   - notes: null or string (<= 500 chars, immutable on update)
+//   - promo_code: null or string (<= 40 chars, immutable on update)
+//   - discount_amount: number (int or float, 0..100000000, <= subtotal, immutable on update)
+//   - payment_method: string in ['wave', 'orange_money', 'mtn_momo', 'card', 'cash_on_delivery'] (immutable on update)
+//   - payment_status: string in ['paid', 'pending_cod', 'refunded']
+//   - payment_reference: string (3..64 chars, immutable on update)
+//   - payment_account_masked: null or string (<= 64 chars, immutable on update)
+//   - order_status: string in ['confirmed', 'preparing', 'shipped', 'delivered', 'cancelled']
+//   - currency: string == 'FCFA' (immutable on update)
+//   - subtotal: number (int or float, 0..100000000, immutable on update)
+//   - shipping_fee: number (int or float, 0..100000000, immutable on update)
+//   - total_amount: number (int or float, 0..100000000, must equal (subtotal - discount_amount) + shipping_fee, immutable on update)
+//   - items_count: int (1..500, immutable on update)
+//   - items: list of maps (size 1..100, immutable on update)
+//   - paid_at: null or string (ISO 8601 timestamp, 19..40 chars)
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars, immutable on update)
+//   - updated_at: string (ISO 8601 timestamp, 19..40 chars)
+//   - created_by: string (1..128 chars, must equal request.auth.uid on create, immutable on update)
+//   - updated_by: string (must equal request.auth.uid on both create and update)
+// Update policy:
+//   - Only order_status, payment_status, paid_at, updated_at, and updated_by may change.
+//   - Cancelled orders (resource.data.order_status == 'cancelled') are terminal and cannot be modified/reactivated.
+//
+// Collection: storefront_products (public read-only storefront catalog; NO purchase_price)
+// Document ID: {productId}
+// Fields (all required; no extraneous fields allowed):
+//   - id: int (> 0, immutable on update)
+//   - name: string (2..180 chars)
+//   - product_type: string in ['clothing', 'shoes'] (immutable on update)
+//   - size_system: string in ['european', 'age']
+//   - brand: string (1..100 chars)
+//   - category: string (1..100 chars)
+//   - description: null or string (<= 2000 chars)
+//   - selling_price: number (int or float, 0..100000000)
+//   - image_url: null or string (<= 400000 chars; supports data URI or static path)
+//   - is_active: bool
+//   - variants: list of maps (size 1..150, sanitized without purchase_price)
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars, immutable on update)
+//   - updated_at: string (ISO 8601 timestamp, 19..40 chars)
+//   - updated_by: string (must equal request.auth.uid)
+//
+// Collection: store_settings (public read-only boutique branding & public business contact; singleton doc `main`, delete denied)
+// Document ID: main
+// Fields (all required; no extraneous fields allowed):
+//   - store_name: string (2..120 chars)
+//   - tagline: string (0..200 chars)
+//   - announcement_bar: string (0..300 chars)
+//   - whatsapp_phone: string (6..40 chars; public storefront business WhatsApp)
+//   - contact_email: string (4..160 chars, valid email; public storefront business email)
+//   - store_address: string (2..240 chars; public storefront boutique address)
+//   - instagram_handle: string (0..80 chars)
+//   - free_shipping_threshold: number (int or float, 0..100000000)
+//   - updated_at: string (ISO 8601 timestamp, 19..40 chars)
+//   - updated_by: string (must equal request.auth.uid)
+//
+// Collection: promo_codes (public read-only storefront promo codes; staff write/delete)
+// Document ID: {promoId}
+// Fields (all required; no extraneous fields allowed):
+//   - id: int (> 0, immutable on update)
+//   - code: string (3..40 chars, immutable on update)
+//   - description: string (3..200 chars)
+//   - promo_type: string in ['percent', 'fixed', 'free_shipping']
+//   - value: number (int or float, 0..100000000; <= 100 when promo_type == 'percent')
+//   - min_order_amount: number (int or float, 0..100000000)
+//   - max_uses: null or int (1..10000000)
+//   - uses_count: int (0..10000000; <= max_uses when max_uses != null)
+//   - is_active: bool
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars, immutable on update)
+//   - updated_by: string (must equal request.auth.uid)
+//
+// Collection: web_orders (guest-submitted orders awaiting staff sync; ZERO public read; delete denied)
+// Document ID: {orderId} (must equal string(data.id), <= 40 chars)
+// Fields (all required; no extraneous fields allowed):
+//   - id: int (> 0, immutable on update)
+//   - order_number: string (8..32 chars, ^EST-\d{4}-[A-Z0-9]{4,10}$, immutable on update)
+//   - receipt_code: string (10..40 chars, == 'RC-' + order_number, immutable on update)
+//   - customer_name: string (2..140 chars, immutable on update)
+//   - customer_phone: string (6..40 chars, immutable on update)
+//   - customer_email: null or valid email string (4..160 chars, immutable on update)
+//   - delivery_method: string in ['delivery', 'pickup'] (immutable on update)
+//   - delivery_zone: null or string (<= 40 chars, immutable on update)
+//   - shipping_address: null or string (<= 280 chars, immutable on update)
+//   - shipping_city: null or string (<= 100 chars, immutable on update)
+//   - notes: null or string (<= 500 chars, immutable on update)
+//   - promo_code: null or string (<= 40 chars, immutable on update)
+//   - discount_amount: number (0..100000000, <= subtotal, immutable on update)
+//   - payment_method: string in ['wave', 'orange_money', 'mtn_momo', 'card', 'cash_on_delivery'] (immutable on update)
+//   - payment_status: string == 'pending_cod' (public cannot forge 'paid'; immutable on update)
+//   - payment_reference: string (3..64 chars, immutable on update)
+//   - payment_account_masked: null or string (<= 64 chars, immutable on update)
+//   - order_status: string == 'confirmed' (immutable on update)
+//   - currency: string == 'FCFA' (immutable on update)
+//   - subtotal: number (> 0, <= 100000000, immutable on update)
+//   - shipping_fee: number (0..100000000, immutable on update)
+//   - total_amount: number (0..100000000, == (subtotal - discount_amount) + shipping_fee, immutable on update)
+//   - items_count: int (1..50, >= items.size(), immutable on update)
+//   - items: list of maps (size 1..30, validated line-item shape, immutable on update)
+//   - paid_at: null (immutable on update)
+//   - stock_deducted: bool (false on create; staff may transition false -> true, never true -> false)
+//   - synced_order_id: null or int (> 0) (null on create; staff may set once)
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars, immutable on update)
+//   - updated_at: string (ISO 8601 timestamp, 19..40 chars)
+//
+// Collection: order_tracking (zero-PII public order tracking mirror; direct `get` only; `list` & `delete` denied)
+// Document ID: {orderNumber} (must equal data.order_number)
+// Fields (all required; strictly NO customer PII — no name, phone, email, address):
+//   - order_number: string (8..32 chars, ^EST-\d{4}-[A-Z0-9]{4,10}$, immutable on update)
+//   - receipt_code: string (10..40 chars, == 'RC-' + order_number, immutable on update)
+//   - order_status: string in ['confirmed', 'preparing', 'shipped', 'delivered', 'cancelled'] ('confirmed' on public create)
+//   - payment_status: string in ['paid', 'pending_cod', 'refunded'] ('pending_cod' on public create)
+//   - payment_method: string in ['wave', 'orange_money', 'mtn_momo', 'card', 'cash_on_delivery'] (immutable on update)
+//   - delivery_method: string in ['delivery', 'pickup'] (immutable on update)
+//   - shipping_city: null or string (<= 100 chars, immutable on update)
+//   - items_count: int (1..50, >= items_summary.size(), immutable on update)
+//   - subtotal: number (0..100000000, immutable on update)
+//   - discount_amount: number (0..100000000, <= subtotal, immutable on update)
+//   - shipping_fee: number (0..100000000, immutable on update)
+//   - total_amount: number (0..100000000, == (subtotal - discount_amount) + shipping_fee, immutable on update)
+//   - currency: string == 'FCFA' (immutable on update)
+//   - items_summary: list of maps (size 1..30; exact keys: product_name, size, color, quantity, line_total; immutable on update)
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars, immutable on update)
+//   - updated_at: string (ISO 8601 timestamp, 19..40 chars)
+// Update policy:
+//   - Authenticated staff only; only order_status, payment_status, and updated_at may change.
+//
+// Collection: stock_holds (zero-PII temporary stock reservation for guest web orders)
+// Document ID: {holdId} (must equal string(data.order_id) + '_' + string(data.variant_id))
+// Fields (all required; no extraneous fields allowed):
+//   - order_id: int (> 0, immutable on update)
+//   - order_number: string (8..32 chars, ^EST-\d{4}-[A-Z0-9]{4,10}$, immutable on update)
+//   - product_id: int (> 0, immutable on update)
+//   - variant_id: int (> 0, immutable on update)
+//   - quantity: int (1..20, immutable on update)
+//   - applied: bool (false on create; staff may only transition to true)
+//   - created_at: string (ISO 8601 timestamp, 19..40 chars, immutable on update)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasExactFields(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function onlyAllowedFieldsChanged(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isNonNegativeNumber(val) {
+      return val is number && val >= 0 && val <= 100000000;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 4 &&
+             email.size() <= 160 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validates ISO 8601 date string format and bounds length to prevent DoS.
+    // Note: regex validates format only, not calendar validity.
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 19 &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$");
+    }
+
+    function isValidOrderNumber(orderNumber) {
+      return isValidString(orderNumber, 8, 32) &&
+             orderNumber.matches("^EST-\\d{4}-[A-Z0-9]{4,10}$");
+    }
+
+    function isValidPaymentMethod(method) {
+      return method is string && method in [
+        'wave',
+        'orange_money',
+        'mtn_momo',
+        'card',
+        'cash_on_delivery'
+      ];
+    }
+
+    function isValidPaymentStatus(status) {
+      return status is string && status in [
+        'paid',
+        'pending_cod',
+        'refunded'
+      ];
+    }
+
+    function isValidOrderStatus(status) {
+      return status is string && status in [
+        'confirmed',
+        'preparing',
+        'shipped',
+        'delivered',
+        'cancelled'
+      ];
+    }
+
+    function isValidWebOrderItem(item) {
+      let allowedItemFields = [
+        'id',
+        'variant_id',
+        'product_id',
+        'product_name',
+        'brand',
+        'product_type',
+        'sku',
+        'size',
+        'color',
+        'color_hex',
+        'image_url',
+        'quantity',
+        'unit_price',
+        'line_total'
+      ];
+
+      return item is map &&
+             item.keys().hasOnly(allowedItemFields) &&
+             item.keys().hasAll([
+               'product_id',
+               'variant_id',
+               'product_name',
+               'quantity',
+               'unit_price',
+               'line_total'
+             ]) &&
+             (!('id' in item) || (item.id is int && item.id > 0)) &&
+             item.product_id is int && item.product_id > 0 &&
+             item.variant_id is int && item.variant_id > 0 &&
+             isValidString(item.product_name, 1, 180) &&
+             (!('brand' in item) || isValidString(item.brand, 1, 100)) &&
+             (!('product_type' in item) || (item.product_type is string && item.product_type in ['clothing', 'shoes'])) &&
+             (!('sku' in item) || isValidString(item.sku, 1, 64)) &&
+             (!('size' in item) || isValidString(item.size, 1, 16)) &&
+             (!('color' in item) || isValidString(item.color, 1, 60)) &&
+             (!('color_hex' in item) || isNullableString(item.color_hex, 16)) &&
+             (!('image_url' in item) || isNullableString(item.image_url, 400000)) &&
+             item.quantity is int && item.quantity >= 1 && item.quantity <= 50 &&
+             isNonNegativeNumber(item.unit_price) &&
+             isNonNegativeNumber(item.line_total) &&
+             item.line_total == item.unit_price * item.quantity;
+    }
+
+    function isValidTrackingItemSummary(item) {
+      let allowedFields = [
+        'product_name',
+        'size',
+        'color',
+        'quantity',
+        'line_total'
+      ];
+
+      return item is map &&
+             hasExactFields(item, allowedFields) &&
+             isValidString(item.product_name, 1, 180) &&
+             isValidString(item.size, 1, 16) &&
+             isValidString(item.color, 1, 60) &&
+             item.quantity is int && item.quantity >= 1 && item.quantity <= 50 &&
+             isNonNegativeNumber(item.line_total);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidProduct(data) {
+      let allowedFields = [
+        'id',
+        'name',
+        'product_type',
+        'size_system',
+        'brand',
+        'category',
+        'description',
+        'purchase_price',
+        'selling_price',
+        'image_url',
+        'is_active',
+        'variants',
+        'created_at',
+        'updated_at',
+        'updated_by'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             data.id is int && data.id > 0 &&
+             isValidString(data.name, 2, 180) &&
+             data.product_type is string && data.product_type in ['clothing', 'shoes'] &&
+             data.size_system is string && data.size_system in ['european', 'age'] &&
+             isValidString(data.brand, 1, 100) &&
+             isValidString(data.category, 1, 100) &&
+             isNullableString(data.description, 2000) &&
+             isNonNegativeNumber(data.purchase_price) &&
+             isNonNegativeNumber(data.selling_price) &&
+             isNullableString(data.image_url, 400000) &&
+             data.is_active is bool &&
+             data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 150 &&
+             data.variants[0] is map &&
+             isValidDateString(data.created_at) &&
+             isValidDateString(data.updated_at) &&
+             data.updated_by is string && data.updated_by == request.auth.uid;
+    }
+
+    function isValidMovement(data) {
+      let allowedFields = [
+        'id',
+        'variant_id',
+        'sku',
+        'product_id',
+        'product_name',
+        'product_type',
+        'brand',
+        'size',
+        'color',
+        'color_hex',
+        'movement_type',
+        'quantity_delta',
+        'previous_stock',
+        'new_stock',
+        'unit_price',
+        'reference',
+        'note',
+        'created_at',
+        'created_by'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             data.id is int && data.id > 0 &&
+             data.variant_id is int && data.variant_id > 0 &&
+             isValidString(data.sku, 1, 64) &&
+             data.product_id is int && data.product_id > 0 &&
+             isValidString(data.product_name, 1, 180) &&
+             data.product_type is string && data.product_type in ['clothing', 'shoes'] &&
+             isValidString(data.brand, 1, 100) &&
+             isValidString(data.size, 1, 16) &&
+             isValidString(data.color, 1, 60) &&
+             isNullableString(data.color_hex, 16) &&
+             data.movement_type is string && data.movement_type in ['restock', 'sale', 'return', 'adjustment'] &&
+             data.quantity_delta is int &&
+             data.quantity_delta != 0 &&
+             data.quantity_delta >= -100000 &&
+             data.quantity_delta <= 100000 &&
+             data.previous_stock is int &&
+             data.previous_stock >= 0 &&
+             data.previous_stock <= 10000000 &&
+             data.new_stock is int &&
+             data.new_stock >= 0 &&
+             data.new_stock <= 10000000 &&
+             data.new_stock == data.previous_stock + data.quantity_delta &&
+             (data.unit_price == null || isNonNegativeNumber(data.unit_price)) &&
+             isNullableString(data.reference, 100) &&
+             isNullableString(data.note, 500) &&
+             isValidDateString(data.created_at) &&
+             data.created_by is string && data.created_by == request.auth.uid;
+    }
+
+    function isValidOrder(data) {
+      let allowedFields = [
+        'id',
+        'order_number',
+        'receipt_code',
+        'customer_name',
+        'customer_phone',
+        'customer_email',
+        'delivery_method',
+        'delivery_zone',
+        'shipping_address',
+        'shipping_city',
+        'notes',
+        'promo_code',
+        'discount_amount',
+        'payment_method',
+        'payment_status',
+        'payment_reference',
+        'payment_account_masked',
+        'order_status',
+        'currency',
+        'subtotal',
+        'shipping_fee',
+        'total_amount',
+        'items_count',
+        'items',
+        'paid_at',
+        'created_at',
+        'updated_at',
+        'created_by',
+        'updated_by'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             data.id is int && data.id > 0 &&
+             isValidString(data.order_number, 5, 32) &&
+             isValidString(data.receipt_code, 5, 40) &&
+             isValidString(data.customer_name, 2, 140) &&
+             isValidString(data.customer_phone, 6, 40) &&
+             isNullableString(data.customer_email, 160) &&
+             data.delivery_method is string && data.delivery_method in ['delivery', 'pickup'] &&
+             isNullableString(data.delivery_zone, 40) &&
+             isNullableString(data.shipping_address, 280) &&
+             isNullableString(data.shipping_city, 100) &&
+             isNullableString(data.notes, 500) &&
+             isNullableString(data.promo_code, 40) &&
+             isNonNegativeNumber(data.discount_amount) &&
+             isValidPaymentMethod(data.payment_method) &&
+             isValidPaymentStatus(data.payment_status) &&
+             isValidString(data.payment_reference, 3, 64) &&
+             isNullableString(data.payment_account_masked, 64) &&
+             isValidOrderStatus(data.order_status) &&
+             data.currency is string && data.currency == 'FCFA' &&
+             isNonNegativeNumber(data.subtotal) &&
+             isNonNegativeNumber(data.shipping_fee) &&
+             isNonNegativeNumber(data.total_amount) &&
+             data.discount_amount <= data.subtotal &&
+             data.total_amount == (data.subtotal - data.discount_amount) + data.shipping_fee &&
+             data.items_count is int && data.items_count >= 1 && data.items_count <= 500 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.items[0] is map &&
+             (data.paid_at == null || isValidDateString(data.paid_at)) &&
+             isValidDateString(data.created_at) &&
+             isValidDateString(data.updated_at) &&
+             isValidString(data.created_by, 1, 128) &&
+             data.updated_by is string && data.updated_by == request.auth.uid;
+    }
+
+    function isValidStorefrontProduct(data) {
+      let allowedFields = [
+        'id',
+        'name',
+        'product_type',
+        'size_system',
+        'brand',
+        'category',
+        'description',
+        'selling_price',
+        'image_url',
+        'is_active',
+        'variants',
+        'created_at',
+        'updated_at',
+        'updated_by'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             data.id is int && data.id > 0 &&
+             isValidString(data.name, 2, 180) &&
+             data.product_type is string && data.product_type in ['clothing', 'shoes'] &&
+             data.size_system is string && data.size_system in ['european', 'age'] &&
+             isValidString(data.brand, 1, 100) &&
+             isValidString(data.category, 1, 100) &&
+             isNullableString(data.description, 2000) &&
+             isNonNegativeNumber(data.selling_price) &&
+             isNullableString(data.image_url, 400000) &&
+             data.is_active is bool &&
+             data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 150 &&
+             data.variants[0] is map &&
+             !('purchase_price' in data.variants[0]) &&
+             isValidDateString(data.created_at) &&
+             isValidDateString(data.updated_at) &&
+             data.updated_by is string && data.updated_by == request.auth.uid;
+    }
+
+    function isValidStoreSettings(data) {
+      let allowedFields = [
+        'store_name',
+        'tagline',
+        'announcement_bar',
+        'whatsapp_phone',
+        'contact_email',
+        'store_address',
+        'instagram_handle',
+        'free_shipping_threshold',
+        'updated_at',
+        'updated_by'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             isValidString(data.store_name, 2, 120) &&
+             isValidString(data.tagline, 0, 200) &&
+             isValidString(data.announcement_bar, 0, 300) &&
+             isValidString(data.whatsapp_phone, 6, 40) &&
+             isValidEmail(data.contact_email) &&
+             isValidString(data.store_address, 2, 240) &&
+             isValidString(data.instagram_handle, 0, 80) &&
+             isNonNegativeNumber(data.free_shipping_threshold) &&
+             isValidDateString(data.updated_at) &&
+             data.updated_by is string && data.updated_by == request.auth.uid;
+    }
+
+    function isValidPromoCode(data) {
+      let allowedFields = [
+        'id',
+        'code',
+        'description',
+        'promo_type',
+        'value',
+        'min_order_amount',
+        'max_uses',
+        'uses_count',
+        'is_active',
+        'created_at',
+        'updated_by'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             data.id is int && data.id > 0 &&
+             isValidString(data.code, 3, 40) &&
+             isValidString(data.description, 3, 200) &&
+             data.promo_type is string && data.promo_type in ['percent', 'fixed', 'free_shipping'] &&
+             isNonNegativeNumber(data.value) &&
+             (data.promo_type != 'percent' || data.value <= 100) &&
+             isNonNegativeNumber(data.min_order_amount) &&
+             (data.max_uses == null || (data.max_uses is int && data.max_uses >= 1 && data.max_uses <= 10000000)) &&
+             data.uses_count is int &&
+             data.uses_count >= 0 &&
+             data.uses_count <= 10000000 &&
+             (data.max_uses == null || data.uses_count <= data.max_uses) &&
+             data.is_active is bool &&
+             isValidDateString(data.created_at) &&
+             data.updated_by is string && data.updated_by == request.auth.uid;
+    }
+
+    function isValidWebOrder(data, orderId) {
+      let allowedFields = [
+        'id',
+        'order_number',
+        'receipt_code',
+        'customer_name',
+        'customer_phone',
+        'customer_email',
+        'delivery_method',
+        'delivery_zone',
+        'shipping_address',
+        'shipping_city',
+        'notes',
+        'promo_code',
+        'discount_amount',
+        'payment_method',
+        'payment_status',
+        'payment_reference',
+        'payment_account_masked',
+        'order_status',
+        'currency',
+        'subtotal',
+        'shipping_fee',
+        'total_amount',
+        'items_count',
+        'items',
+        'paid_at',
+        'stock_deducted',
+        'synced_order_id',
+        'created_at',
+        'updated_at'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             data.id is int && data.id > 0 &&
+             orderId.size() >= 1 && orderId.size() <= 40 &&
+             string(data.id) == orderId &&
+             isValidOrderNumber(data.order_number) &&
+             isValidString(data.receipt_code, 10, 40) &&
+             data.receipt_code == 'RC-' + data.order_number &&
+             isValidString(data.customer_name, 2, 140) &&
+             isValidString(data.customer_phone, 6, 40) &&
+             (data.customer_email == null || isValidEmail(data.customer_email)) &&
+             data.delivery_method is string && data.delivery_method in ['delivery', 'pickup'] &&
+             isNullableString(data.delivery_zone, 40) &&
+             isNullableString(data.shipping_address, 280) &&
+             isNullableString(data.shipping_city, 100) &&
+             isNullableString(data.notes, 500) &&
+             isNullableString(data.promo_code, 40) &&
+             isNonNegativeNumber(data.discount_amount) &&
+             isValidPaymentMethod(data.payment_method) &&
+             data.payment_status is string && data.payment_status == 'pending_cod' &&
+             isValidString(data.payment_reference, 3, 64) &&
+             isNullableString(data.payment_account_masked, 64) &&
+             data.order_status is string && data.order_status == 'confirmed' &&
+             data.currency is string && data.currency == 'FCFA' &&
+             isNonNegativeNumber(data.subtotal) && data.subtotal > 0 &&
+             isNonNegativeNumber(data.shipping_fee) &&
+             isNonNegativeNumber(data.total_amount) &&
+             data.discount_amount <= data.subtotal &&
+             data.total_amount == (data.subtotal - data.discount_amount) + data.shipping_fee &&
+             data.items_count is int && data.items_count >= 1 && data.items_count <= 50 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+             data.items_count >= data.items.size() &&
+             isValidWebOrderItem(data.items[0]) &&
+             isValidWebOrderItem(data.items[data.items.size() - 1]) &&
+             data.paid_at == null &&
+             data.stock_deducted is bool &&
+             (data.synced_order_id == null || (data.synced_order_id is int && data.synced_order_id > 0)) &&
+             isValidDateString(data.created_at) &&
+             isValidDateString(data.updated_at);
+    }
+
+    function isValidWebOrderCreate(data, orderId) {
+      return isValidWebOrder(data, orderId) &&
+             data.payment_status == 'pending_cod' &&
+             data.order_status == 'confirmed' &&
+             data.paid_at == null &&
+             data.stock_deducted == false &&
+             data.synced_order_id == null;
+    }
+
+    function isValidOrderTracking(data, orderNumber) {
+      let allowedFields = [
+        'order_number',
+        'receipt_code',
+        'order_status',
+        'payment_status',
+        'payment_method',
+        'delivery_method',
+        'shipping_city',
+        'items_count',
+        'subtotal',
+        'discount_amount',
+        'shipping_fee',
+        'total_amount',
+        'currency',
+        'items_summary',
+        'created_at',
+        'updated_at'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             isValidOrderNumber(data.order_number) &&
+             orderNumber == data.order_number &&
+             isValidString(data.receipt_code, 10, 40) &&
+             data.receipt_code == 'RC-' + data.order_number &&
+             isValidOrderStatus(data.order_status) &&
+             isValidPaymentStatus(data.payment_status) &&
+             isValidPaymentMethod(data.payment_method) &&
+             data.delivery_method is string && data.delivery_method in ['delivery', 'pickup'] &&
+             isNullableString(data.shipping_city, 100) &&
+             data.items_count is int && data.items_count >= 1 && data.items_count <= 50 &&
+             isNonNegativeNumber(data.subtotal) &&
+             isNonNegativeNumber(data.discount_amount) &&
+             isNonNegativeNumber(data.shipping_fee) &&
+             isNonNegativeNumber(data.total_amount) &&
+             data.discount_amount <= data.subtotal &&
+             data.total_amount == (data.subtotal - data.discount_amount) + data.shipping_fee &&
+             data.currency is string && data.currency == 'FCFA' &&
+             data.items_summary is list && data.items_summary.size() >= 1 && data.items_summary.size() <= 30 &&
+             data.items_count >= data.items_summary.size() &&
+             isValidTrackingItemSummary(data.items_summary[0]) &&
+             isValidTrackingItemSummary(data.items_summary[data.items_summary.size() - 1]) &&
+             isValidDateString(data.created_at) &&
+             isValidDateString(data.updated_at);
+    }
+
+    function isValidOrderTrackingCreate(data, orderNumber) {
+      return isValidOrderTracking(data, orderNumber) &&
+             data.order_status == 'confirmed' &&
+             data.payment_status == 'pending_cod';
+    }
+
+    function isValidStockHold(data, holdId) {
+      let allowedFields = [
+        'order_id',
+        'order_number',
+        'product_id',
+        'variant_id',
+        'quantity',
+        'applied',
+        'created_at'
+      ];
+
+      return hasExactFields(data, allowedFields) &&
+             data.order_id is int && data.order_id > 0 &&
+             isValidOrderNumber(data.order_number) &&
+             data.product_id is int && data.product_id > 0 &&
+             data.variant_id is int && data.variant_id > 0 &&
+             holdId.size() >= 3 && holdId.size() <= 64 &&
+             holdId == string(data.order_id) + '_' + string(data.variant_id) &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 20 &&
+             data.applied is bool &&
+             isValidDateString(data.created_at);
+    }
+
+    function isValidStockHoldCreate(data, holdId) {
+      return isValidStockHold(data, holdId) &&
+             data.applied == false;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Products catalog: authenticated boutique staff can read, create, update, and delete.
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       isValidProduct(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       isValidProduct(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'product_type', 'created_at']);
+      allow delete: if isAuthenticated();
+    }
+
+    // Stock movements: append-only audit ledger. Update and delete are strictly forbidden.
+    match /movements/{movementId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       isValidMovement(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Financial orders & receipts: authenticated boutique staff can read, create, and
+    // transition status/payment fields on non-cancelled orders. Deletion is strictly forbidden.
+    match /orders/{orderId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       isValidOrder(request.resource.data) &&
+                       isOwner(request.resource.data.created_by);
+      allow update: if isAuthenticated() &&
+                       isValidOrder(request.resource.data) &&
+                       resource.data.order_status != 'cancelled' &&
+                       onlyAllowedFieldsChanged([
+                         'order_status',
+                         'payment_status',
+                         'paid_at',
+                         'updated_at',
+                         'updated_by'
+                       ]);
+      allow delete: if false;
+    }
+
+    // Public storefront catalog: sanitized read-only product mirror (no purchase_price).
+    // Writes and deletes are strictly restricted to authenticated boutique staff.
+    match /storefront_products/{productId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+                       isValidStorefrontProduct(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       isValidStorefrontProduct(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'product_type', 'created_at']);
+      allow delete: if isAuthenticated();
+    }
+
+    // Public storefront settings: singleton `main` document with public branding & business contact.
+    // Writes restricted to authenticated boutique staff; deletion strictly forbidden.
+    match /store_settings/{docId} {
+      allow read: if true;
+      allow create, update: if docId == 'main' &&
+                               isAuthenticated() &&
+                               isValidStoreSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Public storefront promo codes: readable by shoppers for cart validation;
+    // creation, updates, and deletion strictly restricted to authenticated boutique staff.
+    match /promo_codes/{promoId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+                       isValidPromoCode(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       isValidPromoCode(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'code', 'created_at']);
+      allow delete: if isAuthenticated();
+    }
+
+    // Guest storefront orders: public shoppers may submit strictly validated pending_cod orders;
+    // ZERO public read access (protects customer PII). Only authenticated boutique staff may read
+    // and mark stock_deducted / synced_order_id. Deletion is strictly forbidden.
+    match /web_orders/{orderId} {
+      allow read: if isAuthenticated();
+      allow create: if isValidWebOrderCreate(request.resource.data, orderId);
+      allow update: if isAuthenticated() &&
+                       isValidWebOrder(request.resource.data, orderId) &&
+                       onlyAllowedFieldsChanged([
+                         'stock_deducted',
+                         'synced_order_id',
+                         'updated_at'
+                       ]) &&
+                       (!resource.data.stock_deducted || request.resource.data.stock_deducted == true) &&
+                       (resource.data.synced_order_id == null || request.resource.data.synced_order_id == resource.data.synced_order_id);
+      allow delete: if false;
+    }
+
+    // Zero-PII public order tracking mirror: direct lookup (`get`) by order number only;
+    // collection listing (`list`) and deletion are strictly forbidden. Public shoppers may create
+    // only initial confirmed/pending_cod records; authenticated staff may create or update status.
+    match /order_tracking/{orderNumber} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isValidOrderTrackingCreate(request.resource.data, orderNumber) ||
+                       (isAuthenticated() && isValidOrderTracking(request.resource.data, orderNumber));
+      allow update: if isAuthenticated() &&
+                       isValidOrderTracking(request.resource.data, orderNumber) &&
+                       onlyAllowedFieldsChanged([
+                         'order_status',
+                         'payment_status',
+                         'updated_at'
+                       ]);
+      allow delete: if false;
+    }
+
+    // Zero-PII temporary stock holds for guest orders: publicly readable so shoppers see accurate
+    // real-time available stock. Public create requires deterministic holdId and applied == false;
+    // only authenticated staff may mark applied == true or delete resolved/cancelled holds.
+    match /stock_holds/{holdId} {
+      allow read: if true;
+      allow create: if isValidStockHoldCreate(request.resource.data, holdId);
+      allow update: if isAuthenticated() &&
+                       isValidStockHold(request.resource.data, holdId) &&
+                       onlyAllowedFieldsChanged(['applied']) &&
+                       request.resource.data.applied == true;
+      allow delete: if isAuthenticated();
+    }
+
+    // Default deny-all for all other collections and subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "EstouKids — Boutique Mode Enfants & Chaussures",
+  "short_name": "EstouKids",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF9F5",
+  "theme_color": "#1F6478",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/logo-estoukids.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

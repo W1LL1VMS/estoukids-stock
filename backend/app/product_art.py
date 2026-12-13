@@ -106,6 +106,16 @@ SILHOUETTES: dict[str, str] = {
         <ellipse cx="204" cy="184" rx="5" ry="9" transform="rotate(20 204 184)" fill="#F8F7F4" fill-opacity="0.85"/>
         <path d="M80 230 L328 230 L328 244 L176 244 L166 254 L80 254 Z" fill="#1C1917" stroke="{stroke}" stroke-width="2.5"/>
     """,
+    "sandal": """
+        <path d="M78 228 L322 228 C328 228 330 242 318 246 L82 246 C72 246 70 228 78 228 Z"
+              fill="#D4A373" stroke="{stroke}" stroke-width="2.8"/>
+        <path d="M98 228 C100 182 128 150 162 154 L172 172 C148 172 126 196 124 228 Z"
+              fill="url(#garmentGrad)" stroke="{stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M192 228 C206 184 248 174 282 192 L274 228 Z"
+              fill="url(#garmentGrad)" stroke="{stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M148 164 L236 194" fill="none" stroke="{accent}" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="152" cy="166" r="5" fill="#F8F7F4" stroke="{stroke}" stroke-width="2"/>
+    """,
 }
 
 

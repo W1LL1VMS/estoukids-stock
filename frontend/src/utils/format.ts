@@ -1,4 +1,12 @@
-import type { MovementType, ProductType, SizeSystem, StockStatus } from '../types/inventory';
+import type {
+  MovementType,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  ProductType,
+  SizeSystem,
+  StockStatus,
+} from '../types/inventory';
 
 const intFormatter = new Intl.NumberFormat('fr-FR');
 
@@ -152,4 +160,105 @@ export function skuPreview(
   };
   const prefix = productType === 'clothing' ? 'VET' : 'CHA';
   return `${prefix}-${slug(brand)}-${slug(category)}-${slug(color)}-${size.toUpperCase()}-001`;
+}
+
+export function paymentMethodMeta(method: PaymentMethod): {
+  label: string;
+  shortLabel: string;
+  accentBg: string;
+  accentText: string;
+} {
+  switch (method) {
+    case 'wave':
+      return {
+        label: 'Wave Mobile Money',
+        shortLabel: 'Wave',
+        accentBg: 'bg-[#E6F8FF] border-[#9CE3FF]',
+        accentText: 'text-[#05668D]',
+      };
+    case 'orange_money':
+      return {
+        label: 'Orange Money',
+        shortLabel: 'Orange Money',
+        accentBg: 'bg-[#FFF3E8] border-[#FFD0A6]',
+        accentText: 'text-[#B84700]',
+      };
+    case 'mtn_momo':
+      return {
+        label: 'MTN MoMo',
+        shortLabel: 'MTN MoMo',
+        accentBg: 'bg-[#FFFBE6] border-[#F5DF73]',
+        accentText: 'text-[#7A5B00]',
+      };
+    case 'card':
+      return {
+        label: 'Carte bancaire',
+        shortLabel: 'Carte',
+        accentBg: 'bg-[#EEF2F7] border-[#C9D6E6]',
+        accentText: 'text-[#1E3A5F]',
+      };
+    case 'cash_on_delivery':
+      return {
+        label: 'Paiement à la livraison',
+        shortLabel: 'À la livraison',
+        accentBg: 'bg-[#F5F3EE] border-[#DED8CB]',
+        accentText: 'text-[#4A463E]',
+      };
+  }
+}
+
+export function paymentStatusMeta(status: PaymentStatus): {
+  label: string;
+  badgeClass: string;
+} {
+  switch (status) {
+    case 'paid':
+      return {
+        label: 'Payé',
+        badgeClass: 'bg-[#EEF4F1] text-[#164635] border-[#C8DDD3]',
+      };
+    case 'pending_cod':
+      return {
+        label: 'À payer à la livraison',
+        badgeClass: 'bg-[#FDF8EE] text-[#8C5311] border-[#E8CFA2]',
+      };
+    case 'refunded':
+      return {
+        label: 'Remboursé',
+        badgeClass: 'bg-[#FDF2F3] text-[#9F1D2C] border-[#EEC4C9]',
+      };
+  }
+}
+
+export function orderStatusMeta(status: OrderStatus): {
+  label: string;
+  badgeClass: string;
+} {
+  switch (status) {
+    case 'confirmed':
+      return {
+        label: 'Confirmée',
+        badgeClass: 'bg-[#ECF5F8] text-[#1C5162] border-[#C2DCE5]',
+      };
+    case 'preparing':
+      return {
+        label: 'En préparation',
+        badgeClass: 'bg-[#FDF8EE] text-[#8C5311] border-[#E8CFA2]',
+      };
+    case 'shipped':
+      return {
+        label: 'En livraison',
+        badgeClass: 'bg-[#F1F5FA] text-[#24486E] border-[#C9D8E8]',
+      };
+    case 'delivered':
+      return {
+        label: 'Livrée',
+        badgeClass: 'bg-[#EEF4F1] text-[#164635] border-[#C8DDD3]',
+      };
+    case 'cancelled':
+      return {
+        label: 'Annulée',
+        badgeClass: 'bg-[#FDF2F3] text-[#9F1D2C] border-[#EEC4C9]',
+      };
+  }
 }

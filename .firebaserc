@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "estoukids-stock-app"
+  },
+  "targets": {
+    "estoukids-stock-app": {
+      "hosting": {
+        "admin": [
+          "estoukids-stock-app"
+        ],
+        "boutique": [
+          "estoukids-boutique"
+        ]
+      }
+    }
+  }
+}

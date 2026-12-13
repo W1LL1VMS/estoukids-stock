@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320" role="img" aria-label="Salomon - Running &amp; Trail">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F4EF"/>
+      <stop offset="100%" stop-color="#ECE8DF"/>
+    </linearGradient>
+    <linearGradient id="garmentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#27272A"/>
+      <stop offset="100%" stop-color="#27272A" stop-opacity="0.86"/>
+    </linearGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#18181B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#18181B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="320" fill="url(#bgGrad)"/>
+  <circle cx="332" cy="56" r="76" fill="#C9B393" fill-opacity="0.09"/>
+  <ellipse cx="200" cy="276" rx="110" ry="16" fill="url(#floorShadow)"/>
+  
+        <path d="M72 222 C74 190 96 164 122 142 L154 128 C172 144 192 144 212 138 L256 162 C292 178 320 190 328 214 L328 228 L72 228 Z"
+              fill="url(#garmentGrad)" stroke="#18181B" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M68 226 L332 226 L326 250 L306 244 L290 252 L272 244 L254 252 L236 244 L218 252 L200 244 L182 252 L164 244 L146 252 L128 244 L110 252 L92 244 L74 252 Z"
+              fill="#27272A" stroke="#18181B" stroke-width="2"/>
+        <path d="M128 192 L188 164 L228 202 L278 186" fill="none" stroke="#C9B393" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    
+  <text x="24" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#52525B">SALOMON</text>
+  <text x="24" y="300" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="500" fill="#71717A">Running &amp; Trail</text>
+</svg>

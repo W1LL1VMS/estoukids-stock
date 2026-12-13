@@ -265,3 +265,216 @@ export interface CatalogMetadata {
   categories: string[];
   colors: string[];
 }
+
+export type PaymentMethod =
+  | 'wave'
+  | 'orange_money'
+  | 'mtn_momo'
+  | 'card'
+  | 'cash_on_delivery';
+
+export type PaymentStatus = 'paid' | 'pending_cod' | 'refunded';
+
+export type OrderStatus =
+  | 'confirmed'
+  | 'preparing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+export type DeliveryMethod = 'delivery' | 'pickup';
+
+export const FREE_SHIPPING_THRESHOLD_FCFA = 35000;
+export const STANDARD_SHIPPING_FEE_FCFA = 2000;
+
+export interface DeliveryZone {
+  code: string;
+  label: string;
+  cities: string;
+  fee: number;
+  eta: string;
+}
+
+export const DELIVERY_ZONES: DeliveryZone[] = [
+  {
+    code: 'abidjan_centre',
+    label: 'Abidjan Centre (Cocody, Plateau, Marcory, Treichville)',
+    cities: 'Cocody, Plateau, Marcory, Treichville',
+    fee: 1500,
+    eta: 'Livraison à domicile',
+  },
+  {
+    code: 'abidjan_periph',
+    label: 'Abidjan Périphérie (Yopougon, Abobo, Koumassi, Port-Bouët, Adjamé)',
+    cities: 'Yopougon, Abobo, Koumassi, Port-Bouët, Adjamé',
+    fee: 2000,
+    eta: 'Livraison à domicile',
+  },
+  {
+    code: 'grand_abidjan',
+    label: 'Grand Abidjan (Bingerville, Grand-Bassam, Anyama, Songon)',
+    cities: 'Bingerville, Grand-Bassam, Anyama, Songon',
+    fee: 3000,
+    eta: 'Livraison à domicile',
+  },
+  {
+    code: 'interieur',
+    label: 'Intérieur du pays (Yamoussoukro, Bouaké, San-Pédro, Korhogo…)',
+    cities: 'Yamoussoukro, Bouaké, San-Pédro, Daloa, Korhogo',
+    fee: 4000,
+    eta: 'Expédition interurbaine',
+  },
+];
+
+export type PromoType = 'percent' | 'fixed' | 'free_shipping';
+
+export interface PromoCode {
+  id: number;
+  code: string;
+  description: string;
+  promo_type: PromoType;
+  value: number;
+  min_order_amount: number;
+  max_uses: number | null;
+  uses_count: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface PromoCodeCreatePayload {
+  code: string;
+  description: string;
+  promo_type: PromoType;
+  value: number;
+  min_order_amount: number;
+  max_uses?: number | null;
+}
+
+export interface PromoValidation {
+  valid: boolean;
+  code: string;
+  description: string;
+  promo_type: PromoType;
+  discount_amount: number;
+  free_shipping: boolean;
+}
+
+export interface StoreSettings {
+  store_name: string;
+  tagline: string;
+  announcement_bar: string;
+  whatsapp_phone: string;
+  contact_email: string;
+  store_address: string;
+  instagram_handle: string;
+  free_shipping_threshold: number;
+}
+
+export const DEFAULT_STORE_SETTINGS: StoreSettings = {
+  store_name: 'EstouKids',
+  tagline: 'Mode Enfants & Chaussures (0-3M à 14 ans · EU 20–38)',
+  announcement_bar:
+    "Livraison à Abidjan et partout en Côte d'Ivoire · Paiement à la livraison, Wave, Orange Money & MTN MoMo",
+  whatsapp_phone: '+225 07 69 54 33 92',
+  contact_email: 'contact@estoukids.shop',
+  store_address: "Boutique 100% en ligne — Livraison Abidjan & Côte d'Ivoire",
+  instagram_handle: '@estoukids.shop',
+  free_shipping_threshold: 0,
+};
+
+export interface PaymentGatewayStatus {
+  mode: string;
+  cinetpay_configured: boolean;
+  stripe_configured: boolean;
+  active_provider: string;
+  supported_methods: string[];
+}
+
+export interface CartItem {
+  variant_id: number;
+  product_id: number;
+  product_name: string;
+  brand: string;
+  product_type: ProductType;
+  sku: string;
+  size: string;
+  color: string;
+  color_hex: string | null;
+  image_url: string | null;
+  unit_price: number;
+  quantity: number;
+  max_stock: number;
+}
+
+export interface OrderItemInput {
+  variant_id: number;
+  quantity: number;
+}
+
+export interface OrderCreatePayload {
+  customer_name: string;
+  customer_phone: string;
+  customer_email?: string | null;
+  delivery_method: DeliveryMethod;
+  delivery_zone?: string | null;
+  shipping_address?: string | null;
+  shipping_city?: string | null;
+  notes?: string | null;
+  promo_code?: string | null;
+  payment_method: PaymentMethod;
+  payment_phone?: string | null;
+  card_last4?: string | null;
+  items: OrderItemInput[];
+}
+
+export interface OrderStatusUpdatePayload {
+  order_status?: OrderStatus;
+  payment_status?: PaymentStatus;
+}
+
+export interface OrderItem {
+  id: number;
+  variant_id: number | null;
+  product_id: number;
+  product_name: string;
+  brand: string;
+  product_type: ProductType;
+  sku: string;
+  size: string;
+  color: string;
+  color_hex: string | null;
+  image_url: string | null;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+}
+
+export interface Order {
+  id: number;
+  order_number: string;
+  receipt_code: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_email: string | null;
+  delivery_method: DeliveryMethod;
+  shipping_address: string | null;
+  shipping_city: string | null;
+  notes: string | null;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  payment_reference: string;
+  payment_account_masked: string | null;
+  order_status: OrderStatus;
+  currency: string;
+  delivery_zone?: string | null;
+  promo_code?: string | null;
+  discount_amount?: number;
+  subtotal: number;
+  shipping_fee: number;
+  total_amount: number;
+  items_count: number;
+  items: OrderItem[];
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}

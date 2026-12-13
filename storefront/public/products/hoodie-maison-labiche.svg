@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320" role="img" aria-label="Maison Labiche - Sweats &amp; Hoodies">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F4EF"/>
+      <stop offset="100%" stop-color="#ECE8DF"/>
+    </linearGradient>
+    <linearGradient id="garmentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9CA3AF"/>
+      <stop offset="100%" stop-color="#9CA3AF" stop-opacity="0.86"/>
+    </linearGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#18181B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#18181B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="320" fill="url(#bgGrad)"/>
+  <circle cx="332" cy="56" r="76" fill="#6D1D2A" fill-opacity="0.09"/>
+  <ellipse cx="200" cy="276" rx="110" ry="16" fill="url(#floorShadow)"/>
+  
+        <path d="M158 78 Q200 42 242 78 L270 90 L312 152 L282 170 L256 136 L254 264 L146 264 L144 136 L118 170 L88 152 L130 90 Z"
+              fill="url(#garmentGrad)" stroke="#18181B" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M172 80 Q200 108 228 80" fill="none" stroke="#18181B" stroke-width="3"/>
+        <line x1="188" y1="92" x2="184" y2="132" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="212" y1="92" x2="216" y2="132" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M168 198 L232 198 L242 238 L158 238 Z" fill="#6D1D2A" fill-opacity="0.18" stroke="#18181B" stroke-width="2"/>
+    
+  <text x="24" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#52525B">MAISON LABICHE</text>
+  <text x="24" y="300" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="500" fill="#71717A">Sweats &amp; Hoodies</text>
+</svg>

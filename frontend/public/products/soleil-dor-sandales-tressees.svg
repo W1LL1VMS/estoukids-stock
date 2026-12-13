@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320" role="img" aria-label="Soleil d&#x27;Or - Sandales &amp; Mules">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F4EF"/>
+      <stop offset="100%" stop-color="#ECE8DF"/>
+    </linearGradient>
+    <linearGradient id="garmentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C19A6B"/>
+      <stop offset="100%" stop-color="#C19A6B" stop-opacity="0.86"/>
+    </linearGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#18181B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#18181B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="320" fill="url(#bgGrad)"/>
+  <circle cx="332" cy="56" r="76" fill="#8B5A2B" fill-opacity="0.09"/>
+  <ellipse cx="200" cy="276" rx="110" ry="16" fill="url(#floorShadow)"/>
+  
+        <path d="M78 228 L322 228 C328 228 330 242 318 246 L82 246 C72 246 70 228 78 228 Z"
+              fill="#D4A373" stroke="#18181B" stroke-width="2.8"/>
+        <path d="M98 228 C100 182 128 150 162 154 L172 172 C148 172 126 196 124 228 Z"
+              fill="url(#garmentGrad)" stroke="#18181B" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M192 228 C206 184 248 174 282 192 L274 228 Z"
+              fill="url(#garmentGrad)" stroke="#18181B" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M148 164 L236 194" fill="none" stroke="#8B5A2B" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="152" cy="166" r="5" fill="#F8F7F4" stroke="#18181B" stroke-width="2"/>
+    
+  <text x="24" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#52525B">SOLEIL D&#x27;OR</text>
+  <text x="24" y="300" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="500" fill="#71717A">Sandales &amp; Mules</text>
+</svg>

@@ -3,16 +3,28 @@ import type {
   CatalogMetadata,
   DashboardData,
   MovementType,
+  Order,
+  OrderCreatePayload,
+  OrderStatus,
+  OrderStatusUpdatePayload,
+  PaymentGatewayStatus,
+  PaymentStatus,
   Product,
   ProductCreatePayload,
   ProductType,
   ProductUpdatePayload,
+  PromoCode,
+  PromoCodeCreatePayload,
+  PromoValidation,
   StockMovement,
   StockMovementCreatePayload,
+  StoreSettings,
   Variant,
   VariantCreatePayload,
   VariantUpdatePayload,
 } from '../types/inventory';
+import { isFirebaseConfigured } from './firebase';
+import { firestoreApi } from './firestoreInventory';
 
 const API_BASE = '/api';
 
@@ -56,6 +68,13 @@ export interface ProductQueryParams {
   stock_status?: string;
 }
 
+export interface OrderQueryParams {
+  order_status?: OrderStatus | '';
+  payment_status?: PaymentStatus | '';
+  search?: string;
+  limit?: number;
+}
+
 export interface NetworkInfo {
   port: number;
   local_url: string;
@@ -64,7 +83,7 @@ export interface NetworkInfo {
   standalone_frontend: boolean;
 }
 
-export const api = {
+export const localApi = {
   getNetworkInfo(): Promise<NetworkInfo> {
     return request<NetworkInfo>('/network-info');
   },
@@ -182,6 +201,100 @@ export const api = {
     });
   },
 
+  listOrders(params?: OrderQueryParams): Promise<Order[]> {
+    const query = new URLSearchParams();
+    if (params?.order_status) query.set('order_status', params.order_status);
+    if (params?.payment_status) query.set('payment_status', params.payment_status);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return request<Order[]>(`/orders${qs ? `?${qs}` : ''}`);
+  },
+
+  createOrder(payload: OrderCreatePayload): Promise<Order> {
+    return request<Order>('/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  lookupOrder(orderNumber: string): Promise<Order> {
+    return request<Order>(`/orders/lookup/${encodeURIComponent(orderNumber.trim())}`);
+  },
+
+  listOrdersByPhone(phone: string): Promise<Order[]> {
+    return request<Order[]>(`/orders/by-phone/${encodeURIComponent(phone.trim())}`);
+  },
+
+  getStoreSettings(): Promise<StoreSettings> {
+    return request<StoreSettings>('/store/settings');
+  },
+
+  updateStoreSettings(payload: Partial<StoreSettings>): Promise<StoreSettings> {
+    return request<StoreSettings>('/store/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listPromos(activeOnly = false): Promise<PromoCode[]> {
+    return request<PromoCode[]>(`/store/promos${activeOnly ? '?active_only=true' : ''}`);
+  },
+
+  createPromo(payload: PromoCodeCreatePayload): Promise<PromoCode> {
+    return request<PromoCode>('/store/promos', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  togglePromo(promoId: number, isActive: boolean): Promise<PromoCode> {
+    return request<PromoCode>(`/store/promos/${promoId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_active: isActive }),
+    });
+  },
+
+  deletePromo(promoId: number): Promise<void> {
+    return request<void>(`/store/promos/${promoId}`, { method: 'DELETE' });
+  },
+
+  validatePromo(code: string, subtotal: number): Promise<PromoValidation> {
+    return request<PromoValidation>('/store/promos/validate', {
+      method: 'POST',
+      body: JSON.stringify({ code, subtotal }),
+    });
+  },
+
+  getPaymentGatewayStatus(): Promise<PaymentGatewayStatus> {
+    return request<PaymentGatewayStatus>('/store/payment-gateway');
+  },
+
+  updateOrderStatus(orderId: number, payload: OrderStatusUpdatePayload): Promise<Order> {
+    return request<Order>(`/orders/${orderId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async downloadReceiptPdf(order: Order): Promise<void> {
+    const response = await fetch(
+      `${API_BASE}/orders/${encodeURIComponent(order.order_number)}/receipt.pdf`,
+    );
+    if (!response.ok) {
+      throw new Error('Impossible de générer le reçu PDF.');
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Recu_EstouKids_${order.order_number}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
   async downloadExport(format: 'csv' | 'excel'): Promise<void> {
     const response = await fetch(`${API_BASE}/exports/${format}`);
     if (!response.ok) {
@@ -200,4 +313,65 @@ export const api = {
     a.remove();
     URL.revokeObjectURL(url);
   },
+
+  async syncStorefrontCatalog(): Promise<number> {
+    return 0;
+  },
 };
+
+const LOCAL_PREF_KEY = 'estoukids_runtime_backend';
+
+export function isLocalBackendPreferred(): boolean {
+  if (!isFirebaseConfigured) return true;
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('backend') === 'local') {
+    window.localStorage.setItem(LOCAL_PREF_KEY, 'local');
+    return true;
+  }
+  if (params.get('backend') === 'cloud') {
+    window.localStorage.setItem(LOCAL_PREF_KEY, 'cloud');
+    return false;
+  }
+  const stored = window.localStorage.getItem(LOCAL_PREF_KEY);
+  if (stored === 'local') return true;
+  if (stored === 'cloud') return false;
+  // On localhost / 127.0.0.1, default to local FastAPI when running locally;
+  // on Firebase Hosting (*.web.app / custom domain), default to Cloud Firestore.
+  const host = window.location.hostname;
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    /^192\.168\.\d+\.\d+$/.test(host) ||
+    /^10\.\d+\.\d+\.\d+$/.test(host)
+  );
+}
+
+export function setRuntimeBackendPreference(mode: 'local' | 'cloud'): void {
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(LOCAL_PREF_KEY, mode);
+  }
+}
+
+export function getActiveApi() {
+  if (!isFirebaseConfigured || isLocalBackendPreferred()) {
+    return localApi;
+  }
+  return {
+    getNetworkInfo: async (): Promise<NetworkInfo> => ({
+      port: 443,
+      local_url: window.location.origin,
+      lan_ips: [],
+      lan_urls: [window.location.origin],
+      standalone_frontend: true,
+    }),
+    ...firestoreApi,
+  };
+}
+
+export const api = new Proxy({} as typeof localApi, {
+  get(_target, prop: keyof typeof localApi) {
+    const active = getActiveApi();
+    return active[prop];
+  },
+});
