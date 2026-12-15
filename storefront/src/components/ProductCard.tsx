@@ -77,7 +77,7 @@ export function ProductCard({
               ? `Retirer ${product.name} de mes favoris`
               : `Ajouter ${product.name} à mes favoris`
           }
-          className="maison-btn absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/92 text-[#231915] shadow-xs hover:bg-white"
+          className="touch-control maison-btn absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/92 text-[#231915] shadow-xs hover:bg-white"
         >
           <Heart
             className={`h-4 w-4 ${isFavorite ? 'fill-[#C8647F] text-[#C8647F]' : 'text-[#62564F]'}`}
@@ -86,9 +86,9 @@ export function ProductCard({
         </button>
       </div>
 
-      {/* Product Body */}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
+      {/* Product Body (adapts to container width via @container product-card) */}
+      <div className="product-card-body flex flex-1 flex-col">
+        <div className="product-card-head">
           <div className="min-w-0">
             <p className="text-xs font-medium text-[#1F6478]">{product.brand}</p>
             <h3 className="mt-0.5 text-[15px] leading-snug font-semibold text-[#231915]">
@@ -143,7 +143,7 @@ export function ProductCard({
                       ? `${product.name} taille ${variant.size} épuisée`
                       : `Ajouter ${product.name} taille ${variant.size} (${variant.color}) au panier`
                   }
-                  className={`maison-btn rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+                  className={`touch-pill maison-btn rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold ${
                     out
                       ? 'cursor-not-allowed border-[#EFE9DF] bg-[#FBF9F5] text-[#B8AEA4] line-through'
                       : 'border-[#E5DDD2] bg-[#FBF9F5] text-[#231915] hover:border-[#1F6478] hover:bg-[#EAF4F7] hover:text-[#164C5C]'
@@ -169,7 +169,7 @@ export function ProductCard({
           <a
             href={`/produit/${product.id}`}
             onClick={handleLinkClick}
-            className={`maison-btn flex w-full items-center justify-center rounded-xl py-2.5 text-xs font-semibold ${
+            className={`maison-btn flex min-h-11 w-full items-center justify-center rounded-xl py-2.5 text-xs font-semibold ${
               soldOut
                 ? 'border border-[#E5DDD2] bg-[#FBF9F5] text-[#857870]'
                 : 'bg-[#231915] text-[#FBF9F5] hover:bg-[#1F6478]'

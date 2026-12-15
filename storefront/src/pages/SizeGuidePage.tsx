@@ -62,8 +62,8 @@ export function SizeGuidePage({ onNavigate }: SizeGuidePageProps) {
         </p>
       </div>
 
-      {/* Interactive Calculators */}
-      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* Interactive Calculators — side-by-side on unfolded Fold/iPhone Duo */}
+      <div className="fold-dual-pane mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
         {/* Clothing Height Calculator */}
         <section className="rounded-3xl border border-[#E5DDD2] bg-white p-6 sm:p-8">
           <div className="flex items-center gap-2.5 text-sm font-semibold text-[#1F6478]">
@@ -99,7 +99,7 @@ export function SizeGuidePage({ onNavigate }: SizeGuidePageProps) {
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl bg-[#EAF4F7] p-5">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#EAF4F7] p-4 min-[360px]:p-5">
             <div>
               <p className="text-xs font-medium text-[#164C5C]">Taille conseillée</p>
               <p className="font-mono text-3xl font-bold text-[#164C5C]">
@@ -156,7 +156,7 @@ export function SizeGuidePage({ onNavigate }: SizeGuidePageProps) {
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl bg-[#FCF1F4] p-5">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#FCF1F4] p-4 min-[360px]:p-5">
             <div>
               <p className="text-xs font-medium text-[#9D3E58]">Pointure conseillée</p>
               <p className="font-mono text-3xl font-bold text-[#9D3E58]">
@@ -187,15 +187,20 @@ export function SizeGuidePage({ onNavigate }: SizeGuidePageProps) {
       </div>
 
       {/* Complete Reference Tables */}
-      <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <div className="fold-dual-pane mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="overflow-hidden rounded-2xl border border-[#E5DDD2] bg-white">
           <div className="border-b border-[#E5DDD2] bg-[#F2ECE3]/55 px-5 py-4">
-            <h2 className="font-editorial text-xl font-medium text-[#231915]">
+            <h2 id="clothing-size-table-title" className="font-editorial text-xl font-medium text-[#231915]">
               Tableau des tailles vêtements
             </h2>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="clothing-size-table-title"
+            className="table-scroll"
+          >
+            <table className="w-full min-w-[320px] text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5DDD2] text-[#62564F]">
                   <th className="px-5 py-3 font-semibold">Taille</th>
@@ -225,12 +230,17 @@ export function SizeGuidePage({ onNavigate }: SizeGuidePageProps) {
 
         <div className="overflow-hidden rounded-2xl border border-[#E5DDD2] bg-white">
           <div className="border-b border-[#E5DDD2] bg-[#F2ECE3]/55 px-5 py-4">
-            <h2 className="font-editorial text-xl font-medium text-[#231915]">
+            <h2 id="shoe-size-table-title" className="font-editorial text-xl font-medium text-[#231915]">
               Tableau des pointures chaussures
             </h2>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="shoe-size-table-title"
+            className="table-scroll"
+          >
+            <table className="w-full min-w-[290px] text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5DDD2] text-[#62564F]">
                   <th className="px-5 py-3 font-semibold">Pointure</th>

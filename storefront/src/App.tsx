@@ -402,7 +402,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed right-5 bottom-5 z-50 flex max-w-md items-center gap-2.5 rounded-full border border-white/10 bg-[#231915] px-5 py-3 text-xs font-medium text-white shadow-xl"
+          className="safe-toast no-print fixed z-50 flex max-w-md items-center gap-2.5 rounded-full border border-white/10 bg-[#231915] px-4 py-3 text-xs font-medium text-white shadow-xl sm:px-5"
         >
           {toast.kind === 'success' ? (
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#7AD1AE]" aria-hidden="true" />

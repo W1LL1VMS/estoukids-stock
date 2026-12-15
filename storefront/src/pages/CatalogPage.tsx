@@ -273,7 +273,7 @@ export function CatalogPage({
                 key={sz}
                 type="button"
                 onClick={() => setSizeFilter(sizeFilter === sz ? '' : sz)}
-                className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
+                className={`touch-pill rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
                   sizeFilter.toUpperCase() === sz.toUpperCase()
                     ? 'border-[#1F6478] bg-[#1F6478] text-white'
                     : 'border-[#E5DDD2] bg-white text-[#231915] hover:border-[#231915]'
@@ -377,12 +377,12 @@ export function CatalogPage({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((v) => !v)}
               aria-expanded={mobileFiltersOpen}
-              className="inline-flex items-center gap-2 rounded-full border border-[#E5DDD2] bg-white px-4 py-2.5 text-xs font-semibold text-[#231915] lg:hidden"
+              className="touch-control inline-flex items-center gap-2 rounded-full border border-[#E5DDD2] bg-white px-4 py-2.5 text-xs font-semibold text-[#231915] lg:hidden"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-[#1F6478]" aria-hidden="true" />
               Filtres{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}

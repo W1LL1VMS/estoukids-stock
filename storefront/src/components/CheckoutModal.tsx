@@ -190,24 +190,24 @@ export function CheckoutModal({
       ref={dialogRef}
       aria-labelledby="checkout-dialog-title"
       closedby="any"
-      className="maison-dialog"
+      className="maison-dialog fold-checkout-dialog"
     >
-      <div className="flex max-h-[92dvh] flex-col overflow-hidden rounded-3xl border border-[#E5DDD2] bg-white shadow-2xl">
+      <div className="flex max-h-[92dvh] flex-col overflow-hidden rounded-2xl border border-[#E5DDD2] bg-white shadow-2xl min-[360px]:rounded-3xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E5DDD2] bg-[#FBF9F5] px-6 py-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E5DDD2] bg-[#FBF9F5] px-4 py-3.5 min-[360px]:px-6 min-[360px]:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 min-[360px]:gap-3">
             <img
               src="/logo-estoukids.jpg"
               alt={settings.store_name}
-              className="h-9 w-9 rounded-full border border-[#E5DDD2] object-cover"
+              className="h-8 w-8 shrink-0 rounded-full border border-[#E5DDD2] object-cover min-[360px]:h-9 min-[360px]:w-9"
             />
-            <div>
-              <h1 id="checkout-dialog-title" className="font-editorial text-2xl font-medium text-[#231915]">
+            <div className="min-w-0">
+              <h1 id="checkout-dialog-title" className="font-editorial truncate text-xl font-medium text-[#231915] min-[360px]:text-2xl">
                 Finaliser ma commande
               </h1>
-              <p className="flex items-center gap-1.5 text-xs text-[#62564F]">
-                <Lock className="h-3 w-3 text-[#1D5A44]" aria-hidden="true" />
-                Commande transmise en direct à la boutique {settings.store_name}
+              <p className="flex items-center gap-1.5 text-[11px] text-[#62564F] min-[360px]:text-xs">
+                <Lock className="h-3 w-3 shrink-0 text-[#1D5A44]" aria-hidden="true" />
+                <span className="truncate">Commande transmise en direct à {settings.store_name}</span>
               </p>
             </div>
           </div>
@@ -215,19 +215,19 @@ export function CheckoutModal({
             type="button"
             onClick={onClose}
             aria-label="Fermer le formulaire de commande"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#62564F] hover:bg-[#F2ECE3] hover:text-[#231915]"
+            className="touch-control flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#62564F] hover:bg-[#F2ECE3] hover:text-[#231915]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Form Content */}
+        {/* Form Content — adapts into dual pane on unfolded Galaxy Fold & iPhone Duo */}
         <form
           onSubmit={handleSubmit}
-          className="grid flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12"
+          className="fold-checkout-grid grid flex-1 grid-cols-1 overflow-y-auto md:grid-cols-12"
         >
           {/* Left Column */}
-          <div className="space-y-6 p-6 lg:col-span-7 lg:border-r lg:border-[#EFE9DF]">
+          <div className="space-y-6 p-4 min-[360px]:p-6 md:col-span-7 md:border-r md:border-[#EFE9DF]">
             {error && (
               <div
                 role="alert"
@@ -482,7 +482,7 @@ export function CheckoutModal({
           </div>
 
           {/* Right Column: Summary */}
-          <div className="flex flex-col justify-between bg-[#F2ECE3]/65 p-6 lg:col-span-5">
+          <div className="flex flex-col justify-between bg-[#F2ECE3]/65 p-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] min-[360px]:p-6 md:col-span-5">
             <div>
               <h2 className="text-sm font-bold text-[#231915]">
                 Récapitulatif ({items.reduce((s, i) => s + i.quantity, 0)} article

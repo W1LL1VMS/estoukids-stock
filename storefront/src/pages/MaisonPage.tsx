@@ -34,9 +34,9 @@ const FAQS = [
 export function MaisonPage({ settings, onNavigate }: MaisonPageProps) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      {/* Editorial Story Split */}
-      <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+      {/* Editorial Story Split — dual-pane hinge aware on Fold/iPhone Duo */}
+      <div className="fold-dual-pane grid grid-cols-1 items-center gap-10 md:grid-cols-12">
+        <div className="md:col-span-6">
           <p className="inline-flex items-center gap-2 rounded-full border border-[#BBD9E3] bg-[#EAF4F7] px-3.5 py-1 text-xs font-semibold text-[#164C5C]">
             <Globe className="h-3.5 w-3.5" aria-hidden="true" />
             Boutique 100&nbsp;% en ligne
@@ -73,7 +73,7 @@ export function MaisonPage({ settings, onNavigate }: MaisonPageProps) {
           </div>
         </div>
 
-        <div className="lg:col-span-6">
+        <div className="md:col-span-6">
           <div className="overflow-hidden rounded-[1.5rem] border border-[#E5DDD2] bg-[#F2ECE3]">
             <img
               src="/editorial/maison-colis.jpg"
@@ -128,8 +128,8 @@ export function MaisonPage({ settings, onNavigate }: MaisonPageProps) {
       </section>
 
       {/* Online Service Contact + FAQ */}
-      <section aria-labelledby="faq-heading" className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-5">
+      <section aria-labelledby="faq-heading" className="fold-dual-pane mt-16 grid grid-cols-1 gap-8 md:grid-cols-12">
+        <div className="md:col-span-5">
           <div className="rounded-3xl border border-[#E5DDD2] bg-[#F2ECE3]/65 p-7">
             <h2 className="font-editorial text-2xl font-medium text-[#231915]">
               Contacter notre service client
@@ -162,7 +162,7 @@ export function MaisonPage({ settings, onNavigate }: MaisonPageProps) {
           </div>
         </div>
 
-        <div className="lg:col-span-7">
+        <div className="md:col-span-7">
           <h2 id="faq-heading" className="font-editorial text-2xl font-medium text-[#231915]">
             Questions fréquentes
           </h2>

@@ -60,24 +60,24 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E5DDD2] bg-[#FBF9F5]/95 backdrop-blur-md">
+    <header className="safe-header sticky top-0 z-30 border-b border-[#E5DDD2] bg-[#FBF9F5]/95 backdrop-blur-md">
       {/* Announcement Strip */}
       {settings.announcement_bar && (
-        <div className="bg-[#1F6478] px-4 py-2 text-center text-xs font-medium text-[#FBF9F5]">
+        <div className="bg-[#1F6478] px-3 py-2 text-center text-[11px] font-medium text-[#FBF9F5] min-[360px]:px-4 min-[360px]:text-xs">
           <p className="mx-auto max-w-6xl truncate">{settings.announcement_bar}</p>
         </div>
       )}
 
-      <div className="mx-auto flex h-17 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-2.5 min-[360px]:h-17 min-[360px]:gap-3 min-[360px]:px-4 sm:px-6 lg:px-8">
         {/* Left: Mobile Trigger + Brand */}
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-1.5 min-[360px]:gap-3">
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-boutique-nav"
             aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] lg:hidden"
+            className="touch-control flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -89,17 +89,17 @@ export function Navbar({
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            className="flex items-center gap-3"
+            className="flex min-w-0 items-center gap-2 min-[360px]:gap-3"
           >
             <img
               src="/logo-estoukids.jpg"
               alt="Logo EstouKids"
               width={42}
               height={42}
-              className="h-10 w-10 rounded-full border border-[#E5DDD2] bg-white object-cover"
+              className="h-8 w-8 shrink-0 rounded-full border border-[#E5DDD2] bg-white object-cover min-[360px]:h-10 min-[360px]:w-10"
             />
-            <span className="flex flex-col">
-              <span className="font-editorial text-2xl leading-none font-medium tracking-[-0.015em] text-[#231915]">
+            <span className="flex min-w-0 flex-col">
+              <span className="font-editorial truncate text-lg leading-none font-medium tracking-[-0.015em] text-[#231915] min-[360px]:text-2xl">
                 {settings.store_name}
               </span>
               <span className="mt-0.5 hidden text-[11px] text-[#62564F] sm:block">
@@ -134,13 +134,13 @@ export function Navbar({
         </nav>
 
         {/* Right: Search, Wishlist, Bag */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-expanded={searchOpen}
             aria-label="Rechercher dans la boutique"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3]"
+            className="touch-control flex h-10 w-10 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3]"
           >
             <Search className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
@@ -150,7 +150,7 @@ export function Navbar({
             onClick={(e) => handleLinkClick(e, '/favoris')}
             aria-label={`Mes favoris (${wishlistCount})`}
             aria-current={currentPath === '/favoris' ? 'page' : undefined}
-            className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3]"
+            className="touch-control relative hidden h-10 w-10 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] min-[340px]:flex"
           >
             <Heart
               className={`h-4.5 w-4.5 ${wishlistCount > 0 ? 'fill-[#C8647F] text-[#C8647F]' : ''}`}
@@ -167,9 +167,9 @@ export function Navbar({
             type="button"
             onClick={onOpenCart}
             aria-label={`Ouvrir mon panier (${cartCount} article${cartCount > 1 ? 's' : ''})`}
-            className="maison-btn inline-flex h-10 items-center gap-2 rounded-full bg-[#231915] px-4 text-xs font-semibold text-[#FBF9F5] hover:bg-[#1F6478]"
+            className="touch-control maison-btn inline-flex h-10 items-center gap-1.5 rounded-full bg-[#231915] px-3 text-xs font-semibold text-[#FBF9F5] hover:bg-[#1F6478] min-[360px]:gap-2 min-[360px]:px-4"
           >
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">Panier</span>
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/18 px-1.5 font-mono text-[11px] font-semibold tabular-nums">
               {cartCount}
@@ -225,7 +225,7 @@ export function Navbar({
         <nav
           id="mobile-boutique-nav"
           aria-label="Menu mobile boutique"
-          className="border-t border-[#E5DDD2] bg-[#FBF9F5] px-4 py-4 lg:hidden"
+          className="border-t border-[#E5DDD2] bg-[#FBF9F5] px-3 py-4 min-[360px]:px-4 lg:hidden"
         >
           <ul className="space-y-1">
             {NAV_LINKS.map((link) => {
@@ -236,7 +236,7 @@ export function Navbar({
                     href={link.path}
                     onClick={(e) => handleLinkClick(e, link.path)}
                     aria-current={active ? 'page' : undefined}
-                    className={`block rounded-xl px-4 py-3 text-sm ${
+                    className={`flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm ${
                       active
                         ? 'bg-[#EAF4F7] font-semibold text-[#164C5C]'
                         : 'font-medium text-[#231915] hover:bg-[#F2ECE3]'
@@ -247,6 +247,31 @@ export function Navbar({
                 </li>
               );
             })}
+            <li>
+              <a
+                href="/favoris"
+                onClick={(e) => handleLinkClick(e, '/favoris')}
+                aria-current={currentPath === '/favoris' ? 'page' : undefined}
+                className={`flex min-h-11 items-center justify-between rounded-xl px-4 py-2.5 text-sm ${
+                  currentPath === '/favoris'
+                    ? 'bg-[#FCF1F4] font-semibold text-[#9D3E58]'
+                    : 'font-medium text-[#231915] hover:bg-[#F2ECE3]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Heart
+                    className={`h-4 w-4 ${wishlistCount > 0 ? 'fill-[#C8647F] text-[#C8647F]' : 'text-[#62564F]'}`}
+                    aria-hidden="true"
+                  />
+                  Mes coups de cœur
+                </span>
+                {wishlistCount > 0 && (
+                  <span className="rounded-full bg-[#C8647F] px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                    {wishlistCount}
+                  </span>
+                )}
+              </a>
+            </li>
           </ul>
         </nav>
       )}

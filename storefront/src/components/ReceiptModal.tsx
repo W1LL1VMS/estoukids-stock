@@ -138,7 +138,7 @@ export function ReceiptModal({ order, settings, onClose, onNotify }: ReceiptModa
           </div>
 
           {/* Printable Body */}
-          <div className="overflow-y-auto px-6 py-6 sm:px-8">
+          <div className="overflow-y-auto px-4 py-5 min-[360px]:px-6 min-[360px]:py-6 sm:px-8">
             <div className="flex flex-col justify-between gap-4 border-b border-[#E5DDD2] pb-5 sm:flex-row sm:items-start">
               <div className="flex items-center gap-3.5">
                 <img
@@ -235,9 +235,14 @@ export function ReceiptModal({ order, settings, onClose, onNotify }: ReceiptModa
               </div>
             </div>
 
-            {/* Line Items */}
-            <div className="mt-5 overflow-hidden rounded-2xl border border-[#E5DDD2]">
-              <table className="w-full border-collapse text-left text-xs">
+            {/* Line Items — keyboard-scrollable table wrapper for narrow cover screens */}
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Articles commandés"
+              className="table-scroll mt-5 rounded-2xl border border-[#E5DDD2]"
+            >
+              <table className="w-full min-w-[290px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="bg-[#231915] text-white">
                     <th className="py-2.5 pr-2 pl-3.5 font-medium">Article</th>
@@ -299,7 +304,7 @@ export function ReceiptModal({ order, settings, onClose, onNotify }: ReceiptModa
                 </div>
               </div>
 
-              <div className="flex min-w-60 flex-col justify-between rounded-2xl bg-[#F2ECE3]/75 p-4">
+              <div className="flex w-full flex-col justify-between rounded-2xl bg-[#F2ECE3]/75 p-4 sm:w-auto sm:min-w-60">
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between text-[#62564F]">
                     <span>Sous-total ({order.items_count} art.)</span>

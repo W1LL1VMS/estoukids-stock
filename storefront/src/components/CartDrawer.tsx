@@ -34,7 +34,7 @@ export function CartDrawer({
     >
       <div className="flex h-full flex-col bg-[#FBF9F5] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E5DDD2] bg-white px-6 py-5">
+        <div className="safe-drawer-header flex items-center justify-between border-b border-[#E5DDD2] bg-white px-4 py-4 min-[360px]:px-6 min-[360px]:py-5">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-[#1F6478]" aria-hidden="true" />
             <h1 id="cart-drawer-heading" className="font-editorial text-2xl font-medium text-[#231915]">
@@ -48,14 +48,14 @@ export function CartDrawer({
             type="button"
             onClick={onClose}
             aria-label="Fermer le panier"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#62564F] hover:bg-[#F2ECE3] hover:text-[#231915]"
+            className="touch-control flex h-10 w-10 items-center justify-center rounded-full text-[#62564F] hover:bg-[#F2ECE3] hover:text-[#231915]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 overflow-y-auto px-4 py-5 min-[360px]:px-6">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#F2ECE3] text-[#857870]">
@@ -112,19 +112,19 @@ export function CartDrawer({
                         type="button"
                         onClick={() => onRemoveItem(item.variant_id)}
                         aria-label={`Retirer ${item.product_name}`}
-                        className="rounded-full p-1.5 text-[#857870] hover:bg-[#FDF2F4] hover:text-[#A0253A]"
+                        className="touch-control flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#857870] hover:bg-[#FDF2F4] hover:text-[#A0253A]"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <div className="inline-flex items-center rounded-full border border-[#E5DDD2] bg-white">
                         <button
                           type="button"
                           onClick={() => onUpdateQty(item.variant_id, item.quantity - 1)}
                           aria-label="Diminuer la quantité"
-                          className="flex h-7 w-7 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3]"
+                          className="touch-control flex h-9 w-9 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3]"
                         >
                           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -136,7 +136,7 @@ export function CartDrawer({
                           disabled={item.quantity >= item.max_stock}
                           onClick={() => onUpdateQty(item.variant_id, item.quantity + 1)}
                           aria-label="Augmenter la quantité"
-                          className="flex h-7 w-7 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] disabled:opacity-35"
+                          className="touch-control flex h-9 w-9 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] disabled:opacity-35"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -154,7 +154,7 @@ export function CartDrawer({
 
         {/* Footer Checkout Summary */}
         {items.length > 0 && (
-          <div className="border-t border-[#E5DDD2] bg-white px-6 py-5">
+          <div className="safe-drawer-footer border-t border-[#E5DDD2] bg-white px-4 py-4 min-[360px]:px-6 min-[360px]:py-5">
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-[#62564F]">
                 <span>Sous-total articles</span>

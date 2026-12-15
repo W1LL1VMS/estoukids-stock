@@ -183,10 +183,10 @@ export function ProductDetailPage({
         </div>
       </nav>
 
-      {/* Product Main Layout */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        {/* Left Gallery */}
-        <div className="lg:col-span-6">
+      {/* Product Main Layout — dual-pane on unfolded Fold/iPhone Duo, top/bottom Flex Mode on Flip */}
+      <div className="fold-dual-pane fold-flex-split grid grid-cols-1 gap-8 md:grid-cols-12 lg:gap-10">
+        {/* Left / Top Gallery */}
+        <div className="fold-flex-media md:col-span-6">
           <div className="overflow-hidden rounded-[1.5rem] border border-[#E5DDD2] bg-[#F4F0E8]">
             {product.image_url ? (
               <img
@@ -205,8 +205,8 @@ export function ProductDetailPage({
           </div>
         </div>
 
-        {/* Right Purchase Column */}
-        <div className="lg:col-span-6">
+        {/* Right / Bottom Purchase Column */}
+        <div className="fold-flex-controls md:col-span-6">
           <p className="text-xs font-semibold text-[#1F6478]">
             {product.brand} · {product.category}
           </p>
@@ -288,7 +288,7 @@ export function ProductDetailPage({
                       setSelectedVariantId(variant.id);
                       setQuantity(1);
                     }}
-                    className={`min-w-16 rounded-xl border px-3.5 py-2.5 font-mono text-xs font-semibold transition ${
+                    className={`touch-pill min-w-16 rounded-xl border px-3.5 py-2.5 font-mono text-xs font-semibold transition ${
                       out
                         ? 'cursor-not-allowed border-[#EFE9DF] bg-[#FBF9F5] text-[#B8AEA4] line-through'
                         : active
@@ -323,13 +323,13 @@ export function ProductDetailPage({
 
           {/* Quantity & Primary CTA */}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <div className="inline-flex h-12 items-center justify-between rounded-full border border-[#E5DDD2] bg-white px-2 sm:w-32">
+            <div className="inline-flex h-12 items-center justify-between rounded-full border border-[#E5DDD2] bg-white px-1.5 sm:w-36">
               <button
                 type="button"
                 disabled={quantity <= 1}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Diminuer la quantité"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] disabled:opacity-35"
+                className="touch-control flex h-10 w-10 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] disabled:opacity-35"
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -343,7 +343,7 @@ export function ProductDetailPage({
                   )
                 }
                 aria-label="Augmenter la quantité"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] disabled:opacity-35"
+                className="touch-control flex h-10 w-10 items-center justify-center rounded-full text-[#231915] hover:bg-[#F2ECE3] disabled:opacity-35"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>

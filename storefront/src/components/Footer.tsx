@@ -15,7 +15,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
   };
 
   return (
-    <footer className="mt-20 border-t border-[#E5DDD2] bg-[#F2ECE3]/65 text-[#231915]">
+    <footer className="safe-footer mt-20 border-t border-[#E5DDD2] bg-[#F2ECE3]/65 text-[#231915]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Column */}

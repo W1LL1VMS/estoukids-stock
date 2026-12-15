@@ -57,10 +57,10 @@ export function HomePage({
 
   return (
     <div>
-      {/* Editorial Hero */}
+      {/* Editorial Hero — dual-pane hinge aware on Fold/iPhone Duo & Flex Mode aware on Flip */}
       <section className="hero-enter border-b border-[#E5DDD2] bg-[#FBF9F5]">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-16">
-          <div className="lg:col-span-5">
+        <div className="fold-dual-pane fold-flex-split mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-3 py-8 min-[360px]:px-4 min-[360px]:py-10 sm:px-6 md:grid-cols-12 lg:gap-12 lg:px-8 lg:py-16">
+          <div className="fold-flex-controls order-2 md:order-1 md:col-span-6 lg:col-span-5">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#F1D5DE] bg-[#FCF1F4] px-3.5 py-1 text-xs font-medium text-[#9D3E58]">
               Abidjan · Vêtements 0-3M à 14 ans &amp; Chaussures EU 20–38
             </p>
@@ -90,7 +90,7 @@ export function HomePage({
               </a>
             </div>
 
-            <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-[#E5DDD2] pt-6 text-xs">
+            <dl className="mt-8 grid grid-cols-1 gap-3.5 border-t border-[#E5DDD2] pt-5 text-xs min-[360px]:mt-10 min-[360px]:grid-cols-3 min-[360px]:gap-4 min-[360px]:pt-6">
               <div>
                 <dt className="font-semibold text-[#231915]">Livraison à domicile</dt>
                 <dd className="mt-1 text-[#62564F]">Abidjan dès 1 500 FCFA</dd>
@@ -106,8 +106,8 @@ export function HomePage({
             </dl>
           </div>
 
-          <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-[1.75rem] border border-[#E5DDD2] bg-[#F2ECE3] shadow-[0_24px_60px_-34px_rgba(35,25,21,0.32)]">
+          <div className="fold-flex-media order-1 md:order-2 md:col-span-6 lg:col-span-7">
+            <div className="overflow-hidden rounded-[1.5rem] border border-[#E5DDD2] bg-[#F2ECE3] shadow-[0_24px_60px_-34px_rgba(35,25,21,0.32)] min-[360px]:rounded-[1.75rem]">
               <img
                 src="/editorial/hero-campaign.jpg"
                 alt="Deux enfants habillés par EstouKids en robe fleurie rose poudré et chemise bleu ciel avec pantalon chino sable"
@@ -176,7 +176,7 @@ export function HomePage({
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="fold-dual-pane mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Vêtements */}
           <a
             href="/vetements"
@@ -286,8 +286,8 @@ export function HomePage({
       {/* Maison Atelier & Service Section */}
       <section aria-labelledby="maison-heading" className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-[1.75rem] border border-[#E5DDD2] bg-[#F2ECE3]/75">
-          <div className="grid grid-cols-1 items-center lg:grid-cols-12">
-            <div className="lg:col-span-6">
+          <div className="fold-dual-pane grid grid-cols-1 items-center md:grid-cols-12">
+            <div className="md:col-span-6">
               <img
                 src="/editorial/maison-colis.jpg"
                 alt="Préparation soignée d'un colis EstouKids contenant des vêtements et chaussures enfants"
@@ -297,7 +297,7 @@ export function HomePage({
                 className="aspect-[16/11] h-full w-full object-cover"
               />
             </div>
-            <div className="p-8 sm:p-10 lg:col-span-6 lg:p-12">
+            <div className="p-6 min-[360px]:p-8 sm:p-10 md:col-span-6 lg:p-12">
               <h2 id="maison-heading" className="font-editorial section-display font-medium text-[#231915]">
                 Une boutique 100&nbsp;% en ligne, pensée pour les parents pressés.
               </h2>
