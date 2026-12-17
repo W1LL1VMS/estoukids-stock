@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   AlertTriangle,
@@ -244,6 +244,77 @@ export function App() {
   const notify = useCallback((message: string, kind: 'success' | 'error' = 'success') => {
     setToast({ message, kind });
   }, []);
+
+  // Track seen order IDs to chime & alert live when a customer places a new order
+  const seenOrderIdsRef = useRef<Set<number> | null>(null);
+
+  const playOrderChime = useCallback(() => {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.3);
+      });
+    } catch {
+      // AudioContext blocked until first user gesture
+    }
+  }, []);
+
+  useEffect(() => {
+    if (orders.length === 0) return;
+    if (seenOrderIdsRef.current === null) {
+      seenOrderIdsRef.current = new Set(orders.map((o) => o.id));
+      return;
+    }
+    const brandNew = orders.filter((o) => !seenOrderIdsRef.current!.has(o.id));
+    if (brandNew.length > 0) {
+      brandNew.forEach((o) => seenOrderIdsRef.current!.add(o.id));
+      const latest = brandNew[0];
+      playOrderChime();
+      notify(
+        `Nouvelle commande ${latest.order_number} de ${latest.customer_name} (${Math.round(latest.total_amount).toLocaleString('fr-FR')} FCFA) !`,
+        'success',
+      );
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(`Nouvelle commande ${storeSettings.store_name}`, {
+            body: `${latest.order_number} · ${latest.customer_name} · ${Math.round(latest.total_amount).toLocaleString('fr-FR')} FCFA`,
+            icon: '/logo-estoukids.jpg',
+          });
+        } catch {
+          // ignore mobile Notification constructor limitations
+        }
+      }
+    }
+  }, [orders, notify, playOrderChime, storeSettings.store_name]);
+
+  const demoProducts = useMemo(
+    () => allProducts.filter((p) => (p.image_url ?? '').startsWith('/products/') && (p.image_url ?? '').endsWith('.svg')),
+    [allProducts],
+  );
+
+  const handleClearDemoProducts = useCallback(async () => {
+    if (demoProducts.length === 0) return;
+    for (const prod of demoProducts) {
+      await api.deleteProduct(prod.id);
+    }
+    notify(
+      `${demoProducts.length} article${demoProducts.length > 1 ? 's' : ''} de démonstration supprimé${demoProducts.length > 1 ? 's' : ''}. Ajoutez maintenant vos vrais articles !`,
+      'success',
+    );
+  }, [demoProducts, notify]);
 
   useEffect(() => {
     if (!toast) return;
@@ -867,6 +938,9 @@ export function App() {
               ) : activeTab === 'settings' ? (
                 <SettingsPromosView
                   settings={storeSettings}
+                  demoProductsCount={demoProducts.length}
+                  onClearDemoProducts={handleClearDemoProducts}
+                  onTestOrderChime={playOrderChime}
                   onSettingsUpdated={(next, msg) => {
                     setStoreSettings(next);
                     notify(msg, 'success');

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  Camera,
   Footprints,
   ImagePlus,
   Plus,
@@ -55,6 +56,7 @@ export function ProductModal({
   const isEdit = Boolean(editingProduct);
   const dialogRef = useModalDialog(open, onClose);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
   const [productType, setProductType] = useState<ProductType>('clothing');
@@ -204,6 +206,7 @@ export function ProductModal({
     } finally {
       setUploadingImage(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+      if (cameraInputRef.current) cameraInputRef.current.value = '';
     }
   };
 
@@ -482,7 +485,7 @@ export function ProductModal({
                 required
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                placeholder="Ex : Sézane, Veja, AMI Paris…"
+                placeholder="Ex : EstouKids, Petit Soleil, KidoRun…"
                 className="h-10 w-full rounded-lg border border-[#DFDFDA] bg-[#F7F7F5] px-3.5 text-sm text-[#121314] focus:border-[#121314] focus:bg-white"
               />
             </div>
@@ -584,9 +587,18 @@ export function ProductModal({
               <div className="flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleImageFileChange}
+                    className="visually-hidden"
+                    id="prod-photo-camera"
+                  />
+                  <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".png,.jpg,.jpeg,.webp,.svg"
+                    accept="image/*"
                     onChange={handleImageFileChange}
                     className="visually-hidden"
                     id="prod-photo-file"
@@ -594,13 +606,22 @@ export function ProductModal({
                   <button
                     type="button"
                     disabled={uploadingImage}
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="studio-btn inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#25687D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1C5162] disabled:opacity-50"
+                  >
+                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                    {uploadingImage ? 'Compression…' : 'Prendre une photo'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="studio-btn inline-flex items-center gap-1.5 rounded-lg bg-[#121314] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#164635] disabled:opacity-50"
+                    className="studio-btn inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#121314] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#164635] disabled:opacity-50"
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    {uploadingImage ? 'Importation…' : 'Importer une photo'}
+                    {uploadingImage ? 'Importation…' : 'Galerie téléphone'}
                   </button>
-                  <span className="text-[11px] text-[#5C6066]">PNG, JPG, WebP ou URL directe</span>
+                  <span className="text-[11px] text-[#5C6066]">Compression automatique pour mobile</span>
                 </div>
                 <input
                   type="text"

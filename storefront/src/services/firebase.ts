@@ -1,4 +1,5 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import {
   initializeFirestore,
   persistentLocalCache,
@@ -15,6 +16,8 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim() || '',
 };
 
+const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY?.trim() || '';
+
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId,
 );
@@ -24,6 +27,12 @@ let dbInstance: Firestore | null = null;
 
 if (isFirebaseConfigured) {
   appInstance = initializeApp(firebaseConfig);
+  if (typeof window !== 'undefined' && recaptchaSiteKey) {
+    initializeAppCheck(appInstance, {
+      provider: new ReCaptchaV3Provider(recaptchaSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
   dbInstance = initializeFirestore(appInstance, {
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager(),

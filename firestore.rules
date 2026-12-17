@@ -197,6 +197,11 @@ rules_version = '2';
 //
 // Collection: stock_holds (zero-PII temporary stock reservation for guest web orders)
 // Document ID: {holdId} (must equal string(data.order_id) + '_' + string(data.variant_id))
+// Atomic creation policy:
+//   - Must be committed in the exact same writeBatch as its parent `web_orders/{order_id}`
+//     (`!exists` before batch, `existsAfter` after batch, matching `order_number`,
+//     `stock_deducted == false`, `quantity <= items_count`, and exact line-item match for
+//     single-item orders). Blocks standalone and post-hoc replay `stock_holds` spam.
 // Fields (all required; no extraneous fields allowed):
 //   - order_id: int (> 0, immutable on update)
 //   - order_number: string (8..32 chars, ^EST-\d{4}-[A-Z0-9]{4,10}$, immutable on update)
@@ -781,6 +786,18 @@ service cloud.firestore {
              data.applied == false;
     }
 
+    // Verifies that a stock_hold's fields match its parent web_orders document
+    // created in the same atomic writeBatch.
+    function matchesWebOrderData(orderData, holdData) {
+      return orderData.order_number == holdData.order_number &&
+             orderData.stock_deducted == false &&
+             holdData.quantity <= orderData.items_count &&
+             (orderData.items.size() > 1 ||
+              (orderData.items[0].product_id == holdData.product_id &&
+               orderData.items[0].variant_id == holdData.variant_id &&
+               orderData.items[0].quantity == holdData.quantity));
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -895,11 +912,19 @@ service cloud.firestore {
     }
 
     // Zero-PII temporary stock holds for guest orders: publicly readable so shoppers see accurate
-    // real-time available stock. Public create requires deterministic holdId and applied == false;
-    // only authenticated staff may mark applied == true or delete resolved/cancelled holds.
+    // real-time available stock. Public create requires deterministic holdId, applied == false,
+    // and atomic co-creation of the parent `web_orders/{order_id}` in the same writeBatch
+    // (blocks standalone and post-hoc replay stock_holds spam). Only authenticated staff may mark
+    // applied == true or delete resolved/cancelled holds.
     match /stock_holds/{holdId} {
       allow read: if true;
-      allow create: if isValidStockHoldCreate(request.resource.data, holdId);
+      allow create: if isValidStockHoldCreate(request.resource.data, holdId) &&
+                       !exists(/databases/$(database)/documents/web_orders/$(string(request.resource.data.order_id))) &&
+                       existsAfter(/databases/$(database)/documents/web_orders/$(string(request.resource.data.order_id))) &&
+                       matchesWebOrderData(
+                         getAfter(/databases/$(database)/documents/web_orders/$(string(request.resource.data.order_id))).data,
+                         request.resource.data
+                       );
       allow update: if isAuthenticated() &&
                        isValidStockHold(request.resource.data, holdId) &&
                        onlyAllowedFieldsChanged(['applied']) &&

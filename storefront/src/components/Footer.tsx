@@ -114,6 +114,20 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   Notre maison, livraison &amp; échanges
                 </a>
               </li>
+              <li>
+                <a
+                  href="/notre-maison#conditions"
+                  onClick={(e) => {
+                    handleNav(e, '/notre-maison');
+                    window.setTimeout(() => {
+                      document.getElementById('conditions')?.scrollIntoView({ behavior: 'smooth' });
+                    }, 80);
+                  }}
+                  className="hover:text-[#1F6478]"
+                >
+                  Conditions de vente &amp; confidentialité
+                </a>
+              </li>
             </ul>
 
             <div className="mt-5 flex flex-wrap gap-2 text-xs text-[#62564F]">

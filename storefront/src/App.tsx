@@ -259,6 +259,30 @@ export function App() {
     ? products.find((p) => p.id === Number(productMatch[1])) ?? null
     : null;
 
+  // Dynamic page titles for SEO, tabs & sharing
+  useEffect(() => {
+    const brand = settings.store_name || 'EstouKids';
+    if (matchedProduct) {
+      document.title = `${matchedProduct.name} — ${brand}`;
+    } else if (loc.pathname === '/vetements') {
+      document.title = `Vêtements enfants (0-3M à 14 ans) — ${brand}`;
+    } else if (loc.pathname === '/chaussures') {
+      document.title = `Chaussures enfants (EU 20–38) — ${brand}`;
+    } else if (loc.pathname === '/boutique') {
+      document.title = `Toute la boutique — ${brand}`;
+    } else if (loc.pathname === '/favoris') {
+      document.title = `Mes coups de cœur — ${brand}`;
+    } else if (loc.pathname === '/guide-des-tailles') {
+      document.title = `Guide des tailles & pointures — ${brand}`;
+    } else if (loc.pathname === '/suivi-commande') {
+      document.title = `Suivre ma commande — ${brand}`;
+    } else if (loc.pathname === '/notre-maison') {
+      document.title = `Notre maison & livraison — ${brand}`;
+    } else {
+      document.title = `${brand} — Mode Enfants & Chaussures | Boutique 100% en Ligne`;
+    }
+  }, [loc.pathname, matchedProduct, settings.store_name]);
+
   return (
     <div className="flex min-h-dvh flex-col bg-[#FBF9F5] text-[#231915]">
       <a

@@ -187,6 +187,37 @@ export function MaisonPage({ settings, onNavigate }: MaisonPageProps) {
           </div>
         </div>
       </section>
+
+      {/* Conditions de vente, échanges & confidentialité */}
+      <section
+        id="conditions"
+        aria-labelledby="conditions-heading"
+        className="mt-16 rounded-3xl border border-[#E5DDD2] bg-white p-6 sm:p-8"
+      >
+        <h2 id="conditions-heading" className="font-editorial text-2xl font-medium text-[#231915]">
+          Conditions de vente, échanges &amp; confidentialité
+        </h2>
+        <div className="mt-5 grid grid-cols-1 gap-6 text-xs leading-relaxed text-[#62564F] md:grid-cols-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#231915]">Commandes &amp; Prix</h3>
+            <p className="mt-2">
+              Tous les prix sont affichés en Francs CFA (FCFA) toutes taxes comprises, hors frais de livraison calculés selon votre commune avant validation finale. Les articles sont réservés dès confirmation de la commande.
+            </p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-[#231915]">Échanges sous 7 jours</h3>
+            <p className="mt-2">
+              Tout article non porté, non lavé et muni de son étiquette d&apos;origine peut être échangé dans les 7 jours suivant la livraison. Contactez notre service client WhatsApp avec votre numéro de commande ou reçu PDF.
+            </p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-[#231915]">Données personnelles</h3>
+            <p className="mt-2">
+              Vos nom, téléphone et adresse de livraison servent uniquement à préparer et livrer votre commande ainsi qu&apos;au suivi client. Aucune donnée personnelle n&apos;est revendue ni exposée publiquement sur le suivi en ligne.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
